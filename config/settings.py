@@ -144,7 +144,27 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+# Vercel serverless filesystem is read-only except /tmp.
+# Copy bundled media to /tmp so existing images work and uploads don't crash (non-persistent).
+if os.environ.get('VERCEL') and not os.environ.get('MEDIA_ROOT'):
+    MEDIA_ROOT = Path('/tmp/media')
+    _bundled_media = BASE_DIR / 'media'
+    if _bundled_media.exists():
+        import shutil
+
+        try:
+            MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
+            for _src in _bundled_media.rglob('*'):
+                _dst = MEDIA_ROOT / _src.relative_to(_bundled_media)
+                if _src.is_dir():
+                    _dst.mkdir(parents=True, exist_ok=True)
+                elif not _dst.exists():
+                    _dst.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(_src, _dst)
+        except OSError:
+            pass
+else:
+    MEDIA_ROOT = Path(os.environ.get('MEDIA_ROOT', str(BASE_DIR / 'media')))
 
 EMAIL_BACKEND = os.environ.get(
     'EMAIL_BACKEND',
