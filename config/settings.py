@@ -30,10 +30,18 @@ SECRET_KEY = os.environ.get(
 DEBUG = os.environ.get('DEBUG', 'True').lower() in ('1', 'true', 'yes', 'on')
 
 ALLOWED_HOSTS = [
-    h.strip()
-    for h in os.environ.get('ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
-    if h.strip()
+    'localhost',
+    '127.0.0.1',
+    '.vercel.app',
+    'shalter-ground-django.vercel.app',
 ]
+
+extra_hosts = os.environ.get('ALLOWED_HOSTS', '')
+if extra_hosts:
+    for host in extra_hosts.split(','):
+        host = host.strip()
+        if host and host not in ALLOWED_HOSTS:
+            ALLOWED_HOSTS.append(host)
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -77,9 +85,18 @@ TEMPLATES = [
 WSGI_APPLICATION = 'config.wsgi.application'
 ASGI_APPLICATION = 'config.asgi.application'
 
-DB_ENGINE = os.environ.get('DB_ENGINE', 'sqlite').lower()
+database_url = os.environ.get('DATABASE_URL', '').strip()
+db_engine = os.environ.get('DB_ENGINE', 'sqlite').lower().strip()
 
-if DB_ENGINE == 'mysql':
+if database_url:
+    DATABASES = {
+        'default': dj_database_url.parse(
+            database_url,
+            conn_max_age=0,
+            ssl_require=True,
+        )
+    }
+elif db_engine == 'mysql':
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.mysql',
@@ -91,6 +108,13 @@ if DB_ENGINE == 'mysql':
             'OPTIONS': {
                 'charset': 'utf8mb4',
             },
+        }
+    }
+elif os.environ.get('VERCEL'):
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': '/tmp/db.sqlite3',
         }
     }
 else:
@@ -139,46 +163,3 @@ MIDTRANS_CLIENT_KEY = os.environ.get('MIDTRANS_CLIENT_KEY', '')
 MIDTRANS_IS_PRODUCTION = os.environ.get('MIDTRANS_IS_PRODUCTION', 'False').lower() in ('1', 'true', 'yes', 'on')
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
-
-ALLOWED_HOSTS = [
-    "localhost",
-    "127.0.0.1",
-    ".vercel.app",
-    "shalter-ground-django.vercel.app",
-]
-
-extra_hosts = os.getenv("ALLOWED_HOSTS", "")
-if extra_hosts:
-    ALLOWED_HOSTS.extend([h.strip() for h in extra_hosts.split(",") if h.strip()])
-
-
-
-
-BASE_DIR = Path(__file__).resolve().parent.parent
-
-database_url = os.getenv("DATABASE_URL")
-
-if database_url:
-    DATABASES = {
-        "default": dj_database_url.parse(
-            database_url,
-            conn_max_age=0,
-            ssl_require=True,
-        )
-    }
-elif os.getenv("VERCEL"):
-    # Fallback darurat di Vercel jika DATABASE_URL lupa di-set (data sementara di /tmp)
-    DATABASES = {
-        "default": {
-            "ENGINE": "django.db.backends.sqlite3",
-            "NAME": "/tmp/db.sqlite3",
-        }
-    }
-else:
-    # Default pengembangan lokal
-    DATABASES = {
-        "default": {
-            "ENGINE": "django.db.backends.sqlite3",
-            "NAME": BASE_DIR / "db.sqlite3",
-        }
-    }

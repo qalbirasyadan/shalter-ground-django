@@ -2,5 +2,8 @@ Django>=5.1,<7.0
 pillow>=10.0
 openpyxl>=3.1
 requests>=2.31
+dj-database-url
+psycopg[binary]
+
 # Optional for MySQL database support:
 # mysqlclient>=2.2
