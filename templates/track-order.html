@@ -1,0 +1,82 @@
+{% extends 'layout.html' %}
+{% load store_extras %}
+
+{% block title %}Track Order - Shalter Ground{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto px-4 sm:px-6 py-10">
+    <div class="bg-[#1F1F1F] border border-white/10 rounded-2xl shadow-2xl overflow-hidden p-6 sm:p-8">
+        <div class="text-center mb-6">
+            <span class="text-xs font-bold uppercase tracking-widest text-[#FF5E00]">Order Lookup</span>
+            <h1 class="font-display text-5xl leading-none text-white mt-1">Track Your Order</h1>
+        </div>
+
+        {% include 'part/track-form.html' %}
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="bg-red-950/70 border border-red-500/40 text-red-200 px-4 py-3 rounded-xl text-sm mb-4" role="alert">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        {% if order %}
+            <div class="border-t border-white/10 pt-6 mt-6">
+                <h3 class="text-lg font-bold text-white mb-4">Order Details</h3>
+
+                <div class="grid grid-cols-2 gap-4 mb-6 bg-black/30 p-4 rounded-xl border border-white/10">
+                    <div>
+                        <span class="text-neutral-400 block text-xs mb-1">Order ID</span>
+                        <span class="font-bold text-white">{{ order.order_code }}</span>
+                    </div>
+                    <div>
+                        <span class="text-neutral-400 block text-xs mb-1">Status</span>
+                        <span class="inline-block px-2.5 py-0.5 text-xs font-semibold rounded-full
+                            {% if order.status == 'pending' %}bg-yellow-500/20 text-yellow-300 border border-yellow-500/30
+                            {% elif order.status == 'completed' %}bg-emerald-500/20 text-emerald-300 border border-emerald-500/30
+                            {% elif order.status == 'processing' %}bg-blue-500/20 text-blue-300 border border-blue-500/30
+                            {% else %}bg-neutral-700 text-neutral-300{% endif %}">
+                            {{ order.status|capfirst }}
+                        </span>
+                    </div>
+                    <div>
+                        <span class="text-neutral-400 block text-xs mb-1">Date</span>
+                        <span class="font-medium text-neutral-200 text-sm">{{ order.created_at|date:"d M Y H:i" }}</span>
+                    </div>
+                    <div>
+                        <span class="text-neutral-400 block text-xs mb-1">OTP Code</span>
+                        <span class="font-mono text-xl font-bold text-[#FF5E00] tracking-wider">{{ order.otp_code }}</span>
+                    </div>
+                </div>
+
+                {% if order.guest_name %}
+                <div class="mb-4 text-sm">
+                    <span class="text-neutral-400 block text-xs">Customer Name</span>
+                    <span class="font-medium text-white">{{ order.guest_name }}</span>
+                </div>
+                {% endif %}
+
+                <div class="mt-4">
+                    <h4 class="font-bold text-white text-sm uppercase tracking-wider mb-3">Items</h4>
+                    <ul class="divide-y divide-white/10 text-sm">
+                        {% for item in order.order_items.all %}
+                        <li class="py-2.5 flex justify-between text-neutral-300">
+                            <div>
+                                <span class="font-medium text-white">{{ item.product.name }}</span>
+                                <span class="text-neutral-400 ml-2">x{{ item.qty }}</span>
+                            </div>
+                            <span class="font-semibold text-white">Rp {{ item.price|mul:item.qty|rupiah }}</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    <div class="border-t border-white/15 mt-3 pt-3 flex justify-between font-bold text-white text-base">
+                        <span>Total</span>
+                        <span class="text-[#FF5E00]">Rp {{ order.total_amount|rupiah }}</span>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

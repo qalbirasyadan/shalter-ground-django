@@ -1,0 +1,96 @@
+{% extends 'layout.html' %}
+{% load store_extras %}
+
+{% block title %}Pesanan Saya - Shalter Ground{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-[#FF5E00]">Orders</span>
+            <h1 class="font-display text-5xl leading-none text-white mt-1">Pesanan Saya</h1>
+        </div>
+        {% if user.is_authenticated %}
+        <a href="{% url 'customer_dashboard' %}" class="inline-flex items-center px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-xl text-sm font-semibold border border-white/15 transition-colors w-fit">
+            &larr; Kembali ke Dashboard
+        </a>
+        {% else %}
+        <a href="{% url 'home' %}" class="inline-flex items-center px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-xl text-sm font-semibold border border-white/15 transition-colors w-fit">
+            &larr; Home
+        </a>
+        {% endif %}
+    </div>
+
+    <div class="border-b border-white/10 mb-6">
+        <div class="-mb-px flex space-x-6" aria-label="Tabs">
+            <a href="{% url 'orders_index' %}?tab=active"
+               class="{% if tab == 'active' %}border-[#FF5E00] text-[#FF5E00]{% else %}border-transparent text-neutral-400 hover:text-white hover:border-white/20{% endif %} whitespace-nowrap py-3.5 px-1 border-b-2 font-bold text-sm transition-colors">
+                Pesanan Aktif
+            </a>
+            <a href="{% url 'orders_index' %}?tab=history"
+               class="{% if tab == 'history' %}border-[#FF5E00] text-[#FF5E00]{% else %}border-transparent text-neutral-400 hover:text-white hover:border-white/20{% endif %} whitespace-nowrap py-3.5 px-1 border-b-2 font-bold text-sm transition-colors">
+                Riwayat Pesanan
+            </a>
+        </div>
+    </div>
+
+    <div class="bg-[#1F1F1F] rounded-2xl border border-white/10 shadow-lg overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-neutral-300">
+                <thead class="bg-black/30 text-neutral-400 text-xs uppercase font-bold tracking-wider">
+                    <tr>
+                        <th class="px-6 py-4">Order ID</th>
+                        <th class="px-6 py-4">Total</th>
+                        <th class="px-6 py-4">Status</th>
+                        {% if tab == 'active' %}
+                        <th class="px-6 py-4">OTP</th>
+                        {% endif %}
+                        <th class="px-6 py-4">Tanggal</th>
+                        <th class="px-6 py-4 text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-white/10">
+                    {% for order in orders %}
+                    <tr class="hover:bg-white/5 transition-colors">
+                        <td class="px-6 py-4 font-bold text-white">#{{ order.id }}</td>
+                        <td class="px-6 py-4 font-semibold text-white">Rp {{ order.total_amount|rupiah }}</td>
+                        <td class="px-6 py-4">
+                            {% if order.status == 'pending' %}
+                                <span class="px-2.5 py-1 bg-yellow-500/20 text-yellow-300 rounded-full text-xs font-bold">Pending</span>
+                            {% elif order.status == 'processing' %}
+                                <span class="px-2.5 py-1 bg-blue-500/20 text-blue-300 rounded-full text-xs font-bold">Processing</span>
+                            {% elif order.status == 'completed' %}
+                                <span class="px-2.5 py-1 bg-emerald-500/20 text-emerald-300 rounded-full text-xs font-bold">Selesai</span>
+                            {% elif order.status == 'cancelled' %}
+                                <span class="px-2.5 py-1 bg-red-500/20 text-red-300 rounded-full text-xs font-bold">Batal</span>
+                            {% else %}
+                                <span class="px-2.5 py-1 bg-neutral-700 text-neutral-300 rounded-full text-xs font-bold">{{ order.status|capfirst }}</span>
+                            {% endif %}
+                        </td>
+                        {% if tab == 'active' %}
+                        <td class="px-6 py-4 font-mono text-[#FF5E00] font-bold text-base">{{ order.otp_code|default:'-' }}</td>
+                        {% endif %}
+                        <td class="px-6 py-4 text-neutral-400">{{ order.created_at|date:"d M Y H:i" }}</td>
+                        <td class="px-6 py-4 text-right">
+                            <a href="{% url 'orders_show' order.pk %}" class="inline-flex items-center text-[#FF5E00] hover:underline font-semibold">
+                                Detail
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="{% if tab == 'active' %}6{% else %}5{% endif %}" class="px-6 py-12 text-center text-neutral-400">
+                            {% if tab == 'active' %}
+                                Tidak ada pesanan aktif. <a href="{% url 'products_index' %}" class="text-[#FF5E00] hover:underline font-semibold">Belanja sekarang?</a>
+                            {% else %}
+                                Belum ada riwayat pesanan.
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

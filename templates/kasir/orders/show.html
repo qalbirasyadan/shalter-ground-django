@@ -1,0 +1,124 @@
+{% extends 'layout.html' %}
+{% load store_extras %}
+
+{% block title %}Detail Transaksi #{{ order.id }} - Kasir{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div>
+            <h1 class="text-3xl font-extrabold text-white">Nota #POS-{{ order.id }}</h1>
+            <p class="text-neutral-400 text-sm mt-1">Dibuat pada {{ order.created_at|date:"d F Y, H:i" }}</p>
+        </div>
+        <div class="flex gap-2.5">
+            <a href="{% url 'kasir_receipt' order.pk %}" class="px-4 py-2 bg-[#FF5E00] hover:bg-[#e05200] text-black rounded-xl text-sm font-bold transition-colors">
+                Cetak Struk
+            </a>
+            <a href="{% url 'kasir_orders_index' %}" class="px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-xl text-sm font-semibold border border-white/15 transition-colors">
+                &larr; Kembali
+            </a>
+        </div>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="{% if 'error' in message.tags %}bg-red-950/70 text-red-200 border-red-500/40{% else %}bg-emerald-950/70 text-emerald-200 border-emerald-500/40{% endif %} border px-4 py-3 rounded-xl text-sm mb-6">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div class="lg:col-span-2">
+            <div class="bg-[#1F1F1F] rounded-2xl shadow-lg overflow-hidden border border-white/10">
+                <div class="px-6 py-4 border-b border-white/10 bg-black/20">
+                    <h2 class="font-bold text-base text-white">Rincian Item</h2>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm text-neutral-300">
+                        <thead class="bg-black/20 text-neutral-400 text-xs uppercase border-b border-white/10">
+                            <tr>
+                                <th class="px-6 py-3 font-semibold">Produk</th>
+                                <th class="px-6 py-3 font-semibold text-center">Qty</th>
+                                <th class="px-6 py-3 font-semibold text-right">Harga</th>
+                                <th class="px-6 py-3 font-semibold text-right">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/10">
+                            {% for item in order.order_items.all %}
+                            <tr>
+                                <td class="px-6 py-4">
+                                    <div class="flex items-center gap-3">
+                                        {% if item.product.image_url %}
+                                            <img src="{{ item.product.image_url }}" alt="{{ item.product.name }}" class="w-10 h-10 rounded-lg object-cover border border-white/10">
+                                        {% else %}
+                                            <div class="w-10 h-10 bg-neutral-800 rounded-lg flex items-center justify-center text-xs text-neutral-500">img</div>
+                                        {% endif %}
+                                        <span class="font-medium text-white">{{ item.product.name|default:'Produk dihapus' }}</span>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 text-center">{{ item.qty }}</td>
+                                <td class="px-6 py-4 text-right">Rp {{ item.price|rupiah }}</td>
+                                <td class="px-6 py-4 text-right font-semibold text-white">Rp {{ item.price|mul:item.qty|rupiah }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot class="bg-black/30 border-t border-white/10">
+                            <tr>
+                                <td colspan="3" class="px-6 py-4 text-right font-bold text-neutral-300">Total Pembayaran</td>
+                                <td class="px-6 py-4 text-right font-bold text-xl text-[#FF5E00]">Rp {{ order.total_amount|rupiah }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="space-y-6">
+            <div class="bg-[#1F1F1F] p-6 rounded-2xl shadow-lg border border-white/10">
+                <h3 class="font-bold text-white text-base mb-4 pb-3 border-b border-white/10">Status Transaksi</h3>
+                <div class="flex items-center justify-between mb-4 text-sm">
+                    <span class="text-neutral-400">Status Saat Ini:</span>
+                    <span class="px-3 py-1 rounded-full text-xs font-bold capitalize {% if order.status == 'completed' %}bg-emerald-500/20 text-emerald-300{% elif order.status == 'cancelled' %}bg-red-500/20 text-red-300{% else %}bg-yellow-500/20 text-yellow-300{% endif %}">
+                        {{ order.status }}
+                    </span>
+                </div>
+
+                <form action="{% url 'kasir_orders_update' order.pk %}" method="POST" class="mt-4 pt-4 border-t border-white/10">
+                    {% csrf_token %}
+                    <label for="status" class="block text-xs font-semibold text-neutral-400 mb-2">Update Status</label>
+                    <div class="flex gap-2">
+                        <select name="status" id="status" class="block w-full rounded-xl bg-[#141414] border border-white/15 text-white px-3 py-2 text-sm focus:outline-none focus:border-[#FF5E00]">
+                            <option value="completed" {% if order.status == 'completed' %}selected{% endif %}>Selesai</option>
+                            <option value="processing" {% if order.status == 'processing' %}selected{% endif %}>Processing</option>
+                            <option value="pending" {% if order.status == 'pending' %}selected{% endif %}>Pending</option>
+                            <option value="cancelled" {% if order.status == 'cancelled' %}selected{% endif %}>Batal</option>
+                        </select>
+                        <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-sm font-semibold transition-colors cursor-pointer">Simpan</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="bg-[#1F1F1F] p-6 rounded-2xl shadow-lg border border-white/10">
+                <h3 class="font-bold text-white text-base mb-4 pb-3 border-b border-white/10">Informasi Transaksi</h3>
+                <div class="space-y-3 text-sm">
+                    <div>
+                        <p class="text-neutral-500 text-xs uppercase font-bold tracking-wider mb-1">Pelanggan / Meja</p>
+                        <p class="font-medium text-white">{{ order.guest_name|default:'Walk-in' }}</p>
+                    </div>
+                    <div>
+                        <p class="text-neutral-500 text-xs uppercase font-bold tracking-wider mb-1">Layanan</p>
+                        <p class="font-medium text-white uppercase">{{ order.order_type }}</p>
+                    </div>
+                    <div>
+                        <p class="text-neutral-500 text-xs uppercase font-bold tracking-wider mb-1">Pembayaran</p>
+                        <p class="font-medium text-white uppercase">{{ order.payment_method }}</p>
+                    </div>
+                    <div>
+                        <p class="text-neutral-500 text-xs uppercase font-bold tracking-wider mb-1">Kasir</p>
+                        <p class="font-medium text-white">{{ order.confirmed_by.name|default:'-' }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

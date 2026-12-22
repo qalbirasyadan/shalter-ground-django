@@ -1,0 +1,49 @@
+{% extends 'admin/layout/base.html' %}
+
+{% block title %}Edit Career - Admin{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto px-4 sm:px-6">
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-2xl font-extrabold text-white">Edit Career</h1>
+        <a href="{% url 'admin_careers_index' %}" class="text-neutral-400 hover:text-white text-sm font-semibold">Cancel</a>
+    </div>
+
+    <div class="bg-[#171717] p-6 sm:p-8 rounded-2xl shadow-lg border border-white/10">
+        <form action="{% url 'admin_careers_edit' career.pk %}" method="POST" class="space-y-5">
+            {% csrf_token %}
+            <div>
+                <label class="block text-sm font-semibold text-neutral-300 mb-2">Job Title</label>
+                <input type="text" name="title" value="{{ career.title }}" class="w-full bg-[#0E0E0E] text-white border border-white/15 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[#FF5E00]" required>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                    <label class="block text-sm font-semibold text-neutral-300 mb-2">Type</label>
+                    <select name="type" class="w-full bg-[#0E0E0E] text-white border border-white/15 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[#FF5E00]">
+                        <option value="Full-Time" {% if career.type == 'Full-Time' %}selected{% endif %}>Full-Time</option>
+                        <option value="Part-Time" {% if career.type == 'Part-Time' %}selected{% endif %}>Part-Time</option>
+                        <option value="Freelance" {% if career.type == 'Freelance' %}selected{% endif %}>Freelance</option>
+                        <option value="Internship" {% if career.type == 'Internship' %}selected{% endif %}>Internship</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-neutral-300 mb-2">Location</label>
+                    <input type="text" name="location" value="{{ career.location }}" class="w-full bg-[#0E0E0E] text-white border border-white/15 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[#FF5E00]" required>
+                </div>
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-neutral-300 mb-2">Description</label>
+                <textarea name="description" rows="5" class="w-full bg-[#0E0E0E] text-white border border-white/15 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[#FF5E00]" required>{{ career.description }}</textarea>
+            </div>
+            <label class="inline-flex items-center gap-2.5 text-sm text-neutral-300 cursor-pointer">
+                <input type="checkbox" name="is_active" {% if career.is_active %}checked{% endif %} class="w-4 h-4 rounded bg-[#0E0E0E] border-white/20 text-[#FF5E00]">
+                <span>Active (Publish immediately)</span>
+            </label>
+            <div class="pt-4 border-t border-white/10 flex justify-end gap-3">
+                <a href="{% url 'admin_careers_index' %}" class="px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl text-sm font-semibold">Cancel</a>
+                <button type="submit" class="px-6 py-2.5 bg-[#FF5E00] hover:bg-[#e05200] text-black rounded-xl text-sm font-bold cursor-pointer">Update</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

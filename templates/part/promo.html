@@ -1,0 +1,59 @@
+{% load static %}
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+    <div id="default-carousel" class="relative w-full rounded-2xl overflow-hidden border border-white/10 bg-[#1B1B1B] shadow-2xl" data-carousel="slide">
+        <div class="relative h-56 sm:h-72 md:h-96 overflow-hidden">
+            <div class="hidden duration-700 ease-in-out" data-carousel-item="active">
+                <div class="absolute inset-0 bg-gradient-to-r from-black/90 via-black/60 to-[#FF5E00]/25 flex items-center justify-between px-8 sm:px-14">
+                    <div class="max-w-xl z-10">
+                        <span class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-[#FF5E00]/20 text-[#FF5E00] border border-[#FF5E00]/30 mb-3">Signature Blend</span>
+                        <h2 class="font-display text-4xl sm:text-6xl text-white leading-none mb-2">Freshly Brewed Every Day</h2>
+                        <p class="text-sm sm:text-base text-neutral-300 mb-4">Nikmati kopi racikan house blend dan camilan favoritmu tanpa antre lama.</p>
+                        <a href="{% url 'menu' %}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#FF5E00] hover:bg-[#e05200] text-black font-bold text-sm transition-all">Explore Menu</a>
+                    </div>
+                    <img src="{% static 'images/logo.png' %}" class="hidden sm:block h-40 md:h-64 w-auto object-contain opacity-90 drop-shadow-2xl" alt="Promo 1">
+                </div>
+            </div>
+            <div class="hidden duration-700 ease-in-out" data-carousel-item>
+                <div class="absolute inset-0 bg-gradient-to-r from-[#1A1A1A] via-[#261810] to-black flex items-center justify-between px-8 sm:px-14">
+                    <div class="max-w-xl z-10">
+                        <span class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 mb-3">Fast Pickup</span>
+                        <h2 class="font-display text-4xl sm:text-6xl text-white leading-none mb-2">Order Online, Verify with OTP</h2>
+                        <p class="text-sm sm:text-base text-neutral-300 mb-4">Pesan Dine In, Take Out, atau Pick Up dan tunjukkan kode OTP di kasir.</p>
+                        <a href="{% url 'order_track' %}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 font-bold text-sm transition-all">Track Order</a>
+                    </div>
+                    <img src="{% static 'images/kopi.jpg' %}" class="hidden sm:block h-44 md:h-64 w-64 rounded-2xl object-cover border border-white/15 shadow-2xl" alt="Promo 2">
+                </div>
+            </div>
+            <div class="hidden duration-700 ease-in-out" data-carousel-item>
+                <div class="absolute inset-0 bg-gradient-to-r from-black via-[#1D1D1D] to-[#FF5E00]/20 flex items-center justify-between px-8 sm:px-14">
+                    <div class="max-w-xl z-10">
+                        <span class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-[#FF5E00]/20 text-[#FF5E00] border border-[#FF5E00]/30 mb-3">Shalter Ground</span>
+                        <h2 class="font-display text-4xl sm:text-6xl text-white leading-none mb-2">Coffee &amp; Comfort Food</h2>
+                        <p class="text-sm sm:text-base text-neutral-300 mb-4">Tempat santai terbaik untuk kerja, nongkrong, atau menikmati kopi pilihan.</p>
+                        <a href="{% url 'menu' %}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#FF5E00] hover:bg-[#e05200] text-black font-bold text-sm transition-all">Order Now</a>
+                    </div>
+                    <img src="{% static 'images/logo.png' %}" class="hidden sm:block h-40 md:h-64 w-auto object-contain opacity-90" alt="Promo 3">
+                </div>
+            </div>
+        </div>
+
+        <div class="absolute z-30 flex -translate-x-1/2 bottom-4 left-1/2 space-x-2.5 rtl:space-x-reverse">
+            <button type="button" class="w-2.5 h-2.5 rounded-full bg-white/60 hover:bg-white" aria-current="true" aria-label="Slide 1" data-carousel-slide-to="0"></button>
+            <button type="button" class="w-2.5 h-2.5 rounded-full bg-white/40 hover:bg-white" aria-current="false" aria-label="Slide 2" data-carousel-slide-to="1"></button>
+            <button type="button" class="w-2.5 h-2.5 rounded-full bg-white/40 hover:bg-white" aria-current="false" aria-label="Slide 3" data-carousel-slide-to="2"></button>
+        </div>
+
+        <button type="button" class="absolute top-0 start-0 z-30 flex items-center justify-center h-full px-3 cursor-pointer group focus:outline-none" data-carousel-prev>
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-black/40 border border-white/15 group-hover:bg-[#FF5E00] group-hover:text-black text-white transition-all">
+                <svg class="w-4 h-4 rtl:rotate-180" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m15 19-7-7 7-7"/></svg>
+                <span class="sr-only">Previous</span>
+            </span>
+        </button>
+        <button type="button" class="absolute top-0 end-0 z-30 flex items-center justify-center h-full px-3 cursor-pointer group focus:outline-none" data-carousel-next>
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-black/40 border border-white/15 group-hover:bg-[#FF5E00] group-hover:text-black text-white transition-all">
+                <svg class="w-4 h-4 rtl:rotate-180" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m9 5 7 7-7 7"/></svg>
+                <span class="sr-only">Next</span>
+            </span>
+        </button>
+    </div>
+</section>

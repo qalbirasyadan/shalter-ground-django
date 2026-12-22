@@ -1,0 +1,43 @@
+{% load static %}
+{% static 'images/6.png' as nav_bg_url %}
+<header class="sticky top-0 z-40 w-full border-b border-white/10 bg-[#141414]/95 backdrop-blur-md" style="background-image: linear-gradient(to right, rgba(20,20,20,0.94), rgba(20,20,20,0.90)), url('{{ nav_bg_url }}'); background-size: cover; background-position: center;">
+    <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-6 sm:gap-8">
+            <a href="{% url 'admin_dashboard' %}" class="flex items-center gap-2.5 group">
+                <img src="{% static 'images/logo.png' %}" alt="Shalter Ground" class="h-9 w-9 rounded-lg object-cover border border-white/15 bg-black/40">
+                <span class="font-display text-4xl leading-none tracking-wide text-white">
+                    Shalter <span class="text-[#FF5E00]">Admin</span>
+                </span>
+            </a>
+
+            <ul class="hidden lg:flex items-center gap-5 text-xs font-semibold uppercase tracking-wider text-neutral-300">
+                <li><a href="{% url 'admin_dashboard' %}" class="hover:text-[#FF5E00] transition-colors">Dashboard</a></li>
+                <li><a href="{% url 'admin_products_index' %}" class="hover:text-[#FF5E00] transition-colors">Products</a></li>
+                <li><a href="{% url 'admin_categories_index' %}" class="hover:text-[#FF5E00] transition-colors">Categories</a></li>
+                <li><a href="{% url 'admin_promos_index' %}" class="hover:text-[#FF5E00] transition-colors">Promos</a></li>
+                <li><a href="{% url 'admin_kasir_index' %}" class="hover:text-[#FF5E00] transition-colors">Akun Kasir</a></li>
+                <li><a href="{% url 'admin_orders_index' %}" class="hover:text-[#FF5E00] transition-colors">Orders</a></li>
+                <li><a href="{% url 'admin_reports_index' %}" class="hover:text-[#FF5E00] transition-colors">Reports</a></li>
+            </ul>
+        </div>
+
+        <div class="flex items-center flex-wrap gap-2.5">
+            {% if not user.is_authenticated %}
+                <a class="px-4 py-2 rounded-xl bg-[#FF5E00] text-black font-bold text-sm" href="{% url 'login' %}">Login</a>
+            {% else %}
+                <span class="hidden sm:inline-block text-sm text-neutral-400 mr-1">
+                    <strong class="text-white">{{ user.name }}</strong>
+                </span>
+                <a href="{% url 'kasir_pos' %}" class="px-3.5 py-2 rounded-xl bg-[#FF5E00] hover:bg-[#e05200] text-black text-xs font-bold transition-colors">
+                    Buka POS
+                </a>
+                <form action="{% url 'logout' %}" method="POST" class="inline">
+                    {% csrf_token %}
+                    <button type="submit" class="px-3.5 py-2 rounded-xl bg-neutral-800 hover:bg-red-600 text-neutral-200 hover:text-white border border-white/10 text-xs font-semibold transition-colors cursor-pointer">
+                        Logout
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+    </nav>
+</header>

@@ -1,0 +1,78 @@
+{% extends 'layout.html' %}
+{% load store_extras %}
+
+{% block title %}Kasir Dashboard - Shalter Ground POS{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-[#FF5E00]">Point of Sale</span>
+            <h1 class="text-3xl font-extrabold text-white mt-1">Dashboard Kasir — {{ user.name|default:'Kasir' }}</h1>
+            <p class="text-sm text-neutral-400 mt-1">Ringkasan transaksi hari ini ({{ today|date:"d M Y" }}).</p>
+        </div>
+        <a href="{% url 'kasir_pos' %}" class="inline-flex items-center gap-2 px-5 py-3 bg-[#FF5E00] hover:bg-[#e05200] text-black font-bold text-sm rounded-xl transition-colors w-fit shadow-lg shadow-orange-600/20">
+            + Buka Layar POS
+        </a>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
+        <div class="bg-[#1F1F1F] p-6 rounded-2xl border border-white/10">
+            <p class="text-xs uppercase font-bold tracking-wider text-neutral-400 mb-2">Omzet Hari Ini</p>
+            <p class="text-3xl font-extrabold text-[#FF5E00]">Rp {{ today_revenue|rupiah }}</p>
+        </div>
+        <div class="bg-[#1F1F1F] p-6 rounded-2xl border border-white/10">
+            <p class="text-xs uppercase font-bold tracking-wider text-neutral-400 mb-2">Transaksi Selesai</p>
+            <p class="text-3xl font-extrabold text-white">{{ today_count }}</p>
+        </div>
+        <div class="bg-[#1F1F1F] p-6 rounded-2xl border border-white/10">
+            <p class="text-xs uppercase font-bold tracking-wider text-neutral-400 mb-2">Total Item Terjual</p>
+            <p class="text-3xl font-extrabold text-emerald-400">{{ today_items }}</p>
+        </div>
+    </div>
+
+    <div class="bg-[#1F1F1F] p-6 rounded-2xl border border-white/10 shadow-lg">
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="font-bold text-lg text-white">Transaksi Terakhir</h2>
+            <a href="{% url 'kasir_orders_index' %}" class="text-sm font-semibold text-[#FF5E00] hover:underline">Lihat Semua &rarr;</a>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left text-neutral-300">
+                <thead class="text-xs uppercase text-neutral-400 border-b border-white/10">
+                    <tr>
+                        <th class="py-3 pr-4">Nota</th>
+                        <th class="py-3 pr-4">Pelanggan</th>
+                        <th class="py-3 pr-4">Pembayaran</th>
+                        <th class="py-3 pr-4">Total</th>
+                        <th class="py-3 pr-4">Status</th>
+                        <th class="py-3 text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-white/10">
+                    {% for order in recent_orders %}
+                    <tr class="hover:bg-white/5 transition-colors">
+                        <td class="py-3.5 pr-4 font-bold text-white font-mono">#{{ order.id }}</td>
+                        <td class="py-3.5 pr-4">{{ order.guest_name|default:'Walk-in' }}</td>
+                        <td class="py-3.5 pr-4 uppercase text-xs font-semibold text-neutral-300">{{ order.payment_method }}</td>
+                        <td class="py-3.5 pr-4 font-semibold text-white">Rp {{ order.total_amount|rupiah }}</td>
+                        <td class="py-3.5 pr-4">
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize {% if order.status == 'completed' %}bg-emerald-500/20 text-emerald-300{% elif order.status == 'cancelled' %}bg-red-500/20 text-red-300{% else %}bg-yellow-500/20 text-yellow-300{% endif %}">
+                                {{ order.status }}
+                            </span>
+                        </td>
+                        <td class="py-3.5 text-right whitespace-nowrap space-x-3">
+                            <a class="text-blue-400 hover:underline font-semibold" href="{% url 'kasir_receipt' order.pk %}">Struk</a>
+                            <a class="text-[#FF5E00] hover:underline font-semibold" href="{% url 'kasir_orders_show' order.pk %}">Detail</a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="py-8 text-center text-neutral-500">Belum ada transaksi hari ini.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,89 @@
+{% extends 'layout.html' %}
+{% load store_extras %}
+
+{% block title %}Customer Dashboard - Shalter Ground{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div class="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-[#FF5E00]">Customer Area</span>
+            <h1 class="text-3xl font-extrabold text-white mt-1">Welcome, {{ user.name|default:'Customer' }}</h1>
+        </div>
+        <a href="{% url 'orders_index' %}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-semibold border border-white/15 transition-colors w-fit">
+            Riwayat Pesanan
+        </a>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div class="lg:col-span-2 bg-[#1F1F1F] p-6 rounded-2xl border border-white/10">
+            <div class="flex items-center justify-between mb-5">
+                <h2 class="text-xl font-bold text-white">Available Products</h2>
+                <a href="{% url 'menu' %}" class="text-sm font-semibold text-[#FF5E00] hover:underline">Explore Full Menu &rarr;</a>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                {% for product in products %}
+                <div class="bg-[#141414] border border-white/10 rounded-xl overflow-hidden flex flex-col hover:border-[#FF5E00]/50 transition-all">
+                    <a href="{% url 'products_show' product.pk %}" class="h-40 bg-neutral-800 block overflow-hidden">
+                        {% if product.image_url %}
+                            <img src="{{ product.image_url }}" alt="{{ product.name }}" class="w-full h-full object-cover">
+                        {% else %}
+                            <div class="w-full h-full flex items-center justify-center text-neutral-500 text-xs">No Image</div>
+                        {% endif %}
+                    </a>
+                    <div class="p-4 flex-1 flex flex-col justify-between">
+                        <div>
+                            <h3 class="font-bold text-white text-base line-clamp-1">
+                                <a href="{% url 'products_show' product.pk %}" class="hover:text-[#FF5E00]">{{ product.name }}</a>
+                            </h3>
+                            <p class="text-xs text-neutral-400 mt-1 line-clamp-2">{{ product.description }}</p>
+                        </div>
+                        <div class="flex items-center justify-between mt-4 pt-3 border-t border-white/10">
+                            <span class="font-bold text-[#FF5E00]">Rp {{ product.price|rupiah }}</span>
+                            <form action="{% url 'cart_store' %}" method="POST" class="flex gap-2">
+                                {% csrf_token %}
+                                <input type="hidden" name="product_id" value="{{ product.id }}">
+                                <input type="hidden" name="quantity" value="1">
+                                <button type="submit" name="action" value="add" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-[#FF5E00] text-white hover:text-black text-xs font-semibold transition-colors cursor-pointer">Add</button>
+                                <button type="submit" name="action" value="checkout" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors cursor-pointer">Checkout</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="col-span-full text-neutral-400 text-sm py-8 text-center">No products available.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <aside class="bg-[#1F1F1F] p-6 rounded-2xl border border-white/10 h-fit space-y-6">
+            <div>
+                <h2 class="text-lg font-bold mb-2 text-white">Your Cart</h2>
+                <div class="text-sm text-neutral-400">You have <strong id="cart-count" class="text-white">{{ cart_items_count }}</strong> items in cart.</div>
+                <div class="mt-4">
+                    <a href="{% url 'cart_index' %}" class="block text-center w-full px-4 py-2.5 bg-[#FF5E00] hover:bg-[#e05200] text-black font-bold text-sm rounded-xl transition-colors">View Cart</a>
+                </div>
+            </div>
+
+            <hr class="border-white/10">
+
+            <div>
+                <h3 class="text-base font-bold text-white mb-3">Recent Orders</h3>
+                <ul class="space-y-3 text-sm">
+                    {% for order in recent_orders %}
+                        <li class="flex items-center justify-between p-3 rounded-xl bg-[#141414] border border-white/10">
+                            <div>
+                                <a href="{% url 'orders_show' order.pk %}" class="font-semibold text-[#FF5E00] hover:underline">#{{ order.id }}</a>
+                                <span class="text-xs text-neutral-400 capitalize block">{{ order.status }}</span>
+                            </div>
+                            <span class="font-semibold text-white">Rp {{ order.total_amount|rupiah }}</span>
+                        </li>
+                    {% empty %}
+                        <li class="text-neutral-500 text-xs">No recent orders yet.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </aside>
+    </div>
+</div>
+{% endblock %}

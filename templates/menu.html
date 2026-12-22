@@ -1,0 +1,96 @@
+{% extends 'layout.html' %}
+{% load store_extras %}
+
+{% block title %}Menu - Shalter Ground{% endblock %}
+
+{% block content %}
+    {% include 'part/promo.html' %}
+
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10">
+        <div class="text-center mb-8">
+            <span class="text-xs font-bold uppercase tracking-widest text-[#FF5E00]">Fresh &amp; Handcrafted</span>
+            <h2 class="font-display text-5xl sm:text-6xl leading-none text-white mt-1">Our Menu</h2>
+        </div>
+
+        {% if messages %}
+            <div class="mb-6 space-y-2">
+                {% for message in messages %}
+                    <div class="bg-emerald-950/70 border border-emerald-500/40 text-emerald-200 px-4 py-3 rounded-xl text-sm">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="flex flex-col lg:flex-row gap-8">
+            <aside class="w-full lg:w-1/4 bg-[#1F1F1F] p-6 rounded-2xl border border-white/10 h-fit">
+                <h3 class="text-base font-bold uppercase tracking-wider mb-4 text-white border-b border-white/10 pb-3">Categories</h3>
+                <ul class="space-y-1.5">
+                    {% for menu in menus %}
+                        <li>
+                            <a href="{{ menu.url|default:'#' }}" class="block px-4 py-2.5 rounded-xl text-sm font-medium text-neutral-300 hover:bg-[#FF5E00]/15 hover:text-[#FF5E00] transition-colors">
+                                {{ menu.title }}
+                            </a>
+                        </li>
+                    {% empty %}
+                        <li class="text-sm text-neutral-500 px-2 py-2">No menu categories yet.</li>
+                    {% endfor %}
+                </ul>
+            </aside>
+
+            <div class="w-full lg:w-3/4">
+                {% if products %}
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+                    {% for product in products %}
+                        <div class="bg-[#1F1F1F] rounded-2xl border border-white/10 hover:border-[#FF5E00]/50 shadow-lg transition-all overflow-hidden group flex flex-col">
+                            <a href="{% url 'products_show' product.pk %}" class="relative h-48 bg-neutral-800 overflow-hidden block">
+                                {% if product.image_url %}
+                                    <img src="{{ product.image_url }}" alt="{{ product.name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                                {% else %}
+                                    <div class="w-full h-full flex items-center justify-center text-neutral-500 text-sm">
+                                        No Image
+                                    </div>
+                                {% endif %}
+                                <div class="absolute top-3 right-3">
+                                    <span class="bg-black/75 backdrop-blur-sm text-xs font-semibold px-2.5 py-1 rounded-full text-[#FF5E00] border border-white/10">
+                                        {{ product.category.name|default:'Item' }}
+                                    </span>
+                                </div>
+                            </a>
+                            <div class="p-5 flex-1 flex flex-col justify-between">
+                                <div>
+                                    <h3 class="font-bold text-white text-base mb-1.5 line-clamp-1">
+                                        <a href="{% url 'products_show' product.pk %}" class="hover:text-[#FF5E00] transition-colors">{{ product.name }}</a>
+                                    </h3>
+                                    <p class="text-neutral-400 text-xs line-clamp-2 mb-4">{{ product.description|default:'Handcrafted favorite from Shalter Ground.' }}</p>
+                                </div>
+                                <div class="pt-3 border-t border-white/10 flex items-center justify-between gap-2">
+                                    <span class="font-extrabold text-[#FF5E00] text-lg">Rp {{ product.price|rupiah }}</span>
+                                    <form action="{% url 'cart_store' %}" method="POST" class="flex items-center gap-2">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="product_id" value="{{ product.id }}">
+                                        <button type="submit" name="action" value="add" class="bg-white/10 text-white p-2 rounded-xl hover:bg-[#FF5E00] hover:text-black transition-colors cursor-pointer" title="Add to Cart">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                                                <path d="M3 1a1 1 0 000 2h1.22l.305 1.222a.997.997 0 00.01.042l1.358 5.43-.893.892C3.74 11.846 4.632 14 6.414 14H15a1 1 0 000-2H6.414l1-1H14a1 1 0 00.894-.553l3-6A1 1 0 0017 3H6.28l-.31-1.243A1 1 0 005 1H3zM16 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM6.5 18a1.5 1.5 0 100-3 1.5 1.5 0 000 3z" />
+                                            </svg>
+                                        </button>
+                                        <button type="submit" name="action" value="checkout" class="bg-emerald-600 text-white px-3 py-2 rounded-xl text-xs font-bold hover:bg-emerald-500 transition-colors cursor-pointer">
+                                            Checkout
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="flex flex-col items-center justify-center py-16 text-neutral-400 bg-[#1F1F1F] rounded-2xl border border-dashed border-white/15">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-14 w-14 mb-4 text-neutral-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                    </svg>
+                    <p class="text-lg font-semibold text-white">Coming Soon</p>
+                    <p class="text-sm text-neutral-400 mt-1">We are adding delicious items to our menu.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+{% endblock %}

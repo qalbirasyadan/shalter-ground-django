@@ -1,0 +1,81 @@
+{% load store_extras %}
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12">
+    <div class="flex items-end justify-between mb-6">
+        <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-[#FF5E00]">Best Picks</span>
+            <h2 class="font-display text-5xl sm:text-6xl leading-none text-white mt-1">PRODUCT</h2>
+        </div>
+        <a href="{% url 'menu' %}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-[#FF5E00] hover:text-orange-400 transition-colors">
+            See All Menu
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+        </a>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        {% for product in products %}
+        <div class="bg-[#1F1F1F] border border-white/10 rounded-2xl overflow-hidden shadow-lg hover:border-[#FF5E00]/50 transition-all flex flex-col group">
+            <a href="{% url 'products_show' product.pk %}" class="relative h-48 bg-neutral-800 overflow-hidden block">
+                {% if product.image_url %}
+                    <img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="{{ product.image_url }}" alt="{{ product.name }}" />
+                {% else %}
+                    <div class="w-full h-full flex items-center justify-center text-neutral-500 text-sm">No Image</div>
+                {% endif %}
+                <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full text-xs font-semibold bg-black/70 text-[#FF5E00] border border-white/10 backdrop-blur-sm">
+                    {{ product.category.name|default:'Menu' }}
+                </span>
+            </a>
+
+            <div class="p-5 flex-1 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center gap-1.5 mb-2">
+                        <div class="flex items-center gap-0.5 text-amber-400">
+                            {% for _ in "12345" %}
+                            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M13.849 4.22c-.684-1.626-3.014-1.626-3.698 0L8.397 8.387l-4.552.361c-1.775.14-2.495 2.331-1.142 3.477l3.468 2.937-1.06 4.392c-.413 1.713 1.472 3.067 2.992 2.149L12 19.35l3.897 2.354c1.52.918 3.405-.436 2.992-2.15l-1.06-4.39 3.468-2.938c1.353-1.146.633-3.336-1.142-3.477l-4.552-.36-1.754-4.17Z"/></svg>
+                            {% endfor %}
+                        </div>
+                        <span class="text-xs font-semibold text-neutral-400">5.0</span>
+                    </div>
+
+                    <a href="{% url 'products_show' product.pk %}" class="block">
+                        <h3 class="text-base font-bold text-white group-hover:text-[#FF5E00] transition-colors line-clamp-1 mb-1">{{ product.name }}</h3>
+                    </a>
+                    <p class="text-xs text-neutral-400 line-clamp-2 mb-4">{{ product.description|default:'Freshly prepared at Shalter Ground.' }}</p>
+                </div>
+
+                <div class="pt-3 border-t border-white/10">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-lg font-extrabold text-[#FF5E00]">Rp {{ product.price|rupiah }}</span>
+                        <span class="text-xs text-neutral-400">Stock: {{ product.stock }}</span>
+                    </div>
+
+                    <form action="{% url 'cart_store' %}" method="POST" class="grid grid-cols-2 gap-2">
+                        {% csrf_token %}
+                        <input type="hidden" name="product_id" value="{{ product.id }}">
+                        <input type="hidden" name="quantity" value="1">
+                        <button type="submit" name="action" value="add" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-[#FF5E00] text-white hover:text-black font-semibold text-xs transition-all cursor-pointer">
+                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                            Add
+                        </button>
+                        <button type="submit" name="action" value="checkout" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition-all cursor-pointer">
+                            Checkout
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-span-full bg-[#1F1F1F] border border-white/10 rounded-2xl p-10 text-center text-neutral-400">
+            No products available to display.
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="text-center mt-10">
+        <a href="{% url 'menu' %}" class="see-more inline-flex items-center gap-2 font-display text-4xl sm:text-5xl text-white hover:text-[#FF5E00] transition-colors">
+            SEE MORE PRODUCT
+            <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+            </svg>
+        </a>
+    </div>
+</section>

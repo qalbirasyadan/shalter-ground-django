@@ -1,0 +1,561 @@
+{% extends 'layout.html' %}
+{% load store_extras %}
+
+{% block title %}POS Kasir - Shalter Ground{% endblock %}
+
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div class="flex flex-col lg:flex-row gap-6 items-start">
+        <!-- Left: Product Catalog -->
+        <div class="w-full lg:w-[62%] xl:w-[65%] space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-widest text-[#FF5E00]">Point of Sale</span>
+                    <h1 class="text-2xl font-extrabold text-white mt-0.5">Kasir Transaksi</h1>
+                </div>
+                <div class="relative w-full sm:w-72">
+                    <svg class="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+                    <input type="text" id="pos-search" oninput="filterProducts()" placeholder="Cari produk..." class="w-full bg-[#1F1F1F] border border-white/15 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-[#FF5E00]">
+                </div>
+            </div>
+
+            <!-- Category Filter Pills -->
+            <div class="flex flex-wrap gap-2" id="category-pills">
+                <button type="button" data-cat="all" onclick="selectCategory('all', this)" class="cat-pill px-4 py-1.5 rounded-full text-xs font-bold bg-[#FF5E00] text-black transition-colors cursor-pointer">
+                    Semua
+                </button>
+                {% for cat in categories %}
+                <button type="button" data-cat="{{ cat.id }}" onclick="selectCategory('{{ cat.id }}', this)" class="cat-pill px-4 py-1.5 rounded-full text-xs font-semibold bg-[#1F1F1F] text-neutral-300 border border-white/10 hover:border-[#FF5E00] transition-colors cursor-pointer">
+                    {{ cat.name }}
+                </button>
+                {% endfor %}
+            </div>
+
+            <!-- Product Grid -->
+            <div id="pos-product-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                {% for product in products %}
+                <button type="button"
+                    data-id="{{ product.id }}"
+                    data-name="{{ product.name|lower }}"
+                    data-cat="{{ product.category_id }}"
+                    onclick="addToPosCart({{ product.id }})"
+                    {% if product.stock <= 0 %}disabled{% endif %}
+                    class="pos-product-card text-left bg-[#1F1F1F] border border-white/10 rounded-2xl overflow-hidden transition-all flex flex-col {% if product.stock <= 0 %}opacity-50 cursor-not-allowed{% else %}hover:border-[#FF5E00] hover:-translate-y-0.5 cursor-pointer{% endif %}">
+                    <div class="relative h-32 w-full bg-neutral-800 overflow-hidden">
+                        {% if product.image_url %}
+                            <img src="{{ product.image_url }}" alt="{{ product.name }}" class="w-full h-full object-cover">
+                        {% else %}
+                            <div class="w-full h-full flex items-center justify-center text-neutral-500 text-xs">No Image</div>
+                        {% endif %}
+                        <span class="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[11px] font-bold {% if product.stock <= 0 %}bg-red-600 text-white{% elif product.stock <= 5 %}bg-amber-500 text-black{% else %}bg-black/75 text-neutral-200{% endif %}">
+                            {% if product.stock <= 0 %}Habis{% else %}Stok {{ product.stock }}{% endif %}
+                        </span>
+                    </div>
+                    <div class="p-3.5 flex-1 flex flex-col justify-between w-full">
+                        <div>
+                            <p class="text-[11px] uppercase tracking-wider text-neutral-400 font-semibold">{{ product.category.name|default:'Menu' }}</p>
+                            <h3 class="text-sm font-bold text-white line-clamp-1 mt-0.5">{{ product.name }}</h3>
+                        </div>
+                        <div class="mt-2.5 flex items-center justify-between">
+                            <span class="text-sm font-extrabold text-[#FF5E00]">Rp {{ product.price|rupiah }}</span>
+                            <span class="w-6 h-6 rounded-lg bg-white/10 flex items-center justify-center text-white text-xs font-bold">+</span>
+                        </div>
+                    </div>
+                </button>
+                {% empty %}
+                <div class="col-span-full bg-[#1F1F1F] border border-white/10 rounded-2xl p-10 text-center text-neutral-400 text-sm">
+                    Belum ada produk. Tambahkan produk melalui Admin Panel.
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Right: Active POS Ticket -->
+        <aside class="w-full lg:w-[38%] xl:w-[35%] bg-[#1F1F1F] border border-white/10 rounded-2xl shadow-2xl p-5 lg:sticky lg:top-20 space-y-4">
+            <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                <h2 class="text-lg font-extrabold text-white">Pesanan Kasir</h2>
+                <button type="button" onclick="clearPosCart()" class="text-xs font-semibold text-red-400 hover:text-red-300 cursor-pointer">Kosongkan</button>
+            </div>
+
+            <div id="pos-error" class="hidden p-3 rounded-xl bg-red-950/80 border border-red-500/40 text-red-200 text-xs"></div>
+
+            <!-- Order Type & Customer Name -->
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="ot-dine-in" onclick="setOrderType('dine-in')" class="py-2 rounded-xl text-xs font-bold bg-[#FF5E00] text-black transition-colors cursor-pointer">Dine In</button>
+                <button type="button" id="ot-take_away" onclick="setOrderType('take_away')" class="py-2 rounded-xl text-xs font-semibold bg-[#141414] text-neutral-300 border border-white/10 hover:border-white/30 transition-colors cursor-pointer">Take Away</button>
+            </div>
+
+            <input type="text" id="pos-customer" placeholder="Nama pelanggan / No. Meja (opsional)" class="w-full bg-[#141414] border border-white/15 rounded-xl px-3.5 py-2 text-xs text-white placeholder:text-neutral-500 focus:outline-none focus:border-[#FF5E00]">
+
+            <!-- Cart Items -->
+            <div id="pos-cart-items" class="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+                <p class="text-xs text-neutral-500 text-center py-6">Klik produk di sebelah kiri untuk menambahkan ke transaksi.</p>
+            </div>
+
+            <!-- Promo Code -->
+            <div class="pt-3 border-t border-white/10">
+                <div class="flex gap-2">
+                    <input type="text" id="pos-promo-input" placeholder="Kode promo (opsional)" class="flex-1 bg-[#141414] border border-white/15 rounded-xl px-3 py-2 text-xs text-white uppercase placeholder:text-neutral-500 focus:outline-none focus:border-[#FF5E00]">
+                    <button type="button" onclick="applyPromo()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer">Pakai</button>
+                </div>
+                <p id="pos-promo-msg" class="text-[11px] mt-1.5 hidden"></p>
+            </div>
+
+            <!-- Totals -->
+            <div class="space-y-1.5 pt-3 border-t border-white/10 text-xs">
+                <div class="flex justify-between text-neutral-400">
+                    <span>Subtotal</span>
+                    <span id="pos-subtotal" class="text-white font-medium">Rp 0</span>
+                </div>
+                <div id="pos-discount-row" class="hidden flex justify-between text-emerald-400">
+                    <span id="pos-discount-label">Diskon</span>
+                    <span id="pos-discount-val">-Rp 0</span>
+                </div>
+                <div class="flex justify-between text-base font-extrabold text-white pt-1.5 border-t border-white/10">
+                    <span>Total Bayar</span>
+                    <span id="pos-total" class="text-[#FF5E00]">Rp 0</span>
+                </div>
+            </div>
+
+            <!-- Payment Method -->
+            <div class="space-y-2.5 pt-2">
+                <label class="block text-xs font-bold text-neutral-300">Metode Pembayaran</label>
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" id="pm-cash" onclick="setPaymentMethod('cash')" class="py-2 rounded-xl text-xs font-bold bg-[#FF5E00] text-black transition-colors cursor-pointer">Cash</button>
+                    <button type="button" id="pm-qris" onclick="setPaymentMethod('qris')" class="py-2 rounded-xl text-xs font-semibold bg-[#141414] text-neutral-300 border border-white/10 hover:border-white/30 transition-colors cursor-pointer">QRIS</button>
+                    <button type="button" id="pm-transfer" onclick="setPaymentMethod('transfer')" class="py-2 rounded-xl text-xs font-semibold bg-[#141414] text-neutral-300 border border-white/10 hover:border-white/30 transition-colors cursor-pointer">Transfer</button>
+                </div>
+                <p class="text-[11px] text-neutral-400 flex items-center gap-1.5">
+                    <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                    QRIS &amp; Transfer via <strong class="text-neutral-200">{{ midtrans_mode_label }}</strong>
+                </p>
+
+                <div id="cash-box" class="space-y-2 bg-[#141414] border border-white/10 rounded-xl p-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <label for="pos-cash" class="text-xs text-neutral-400">Uang Diterima</label>
+                        <input type="number" id="pos-cash" oninput="updateChange()" placeholder="0" class="w-36 text-right bg-[#1F1F1F] border border-white/15 rounded-lg px-2.5 py-1.5 text-sm font-bold text-white focus:outline-none focus:border-[#FF5E00]">
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" onclick="setExactCash()" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-white cursor-pointer">Uang Pas</button>
+                        <button type="button" onclick="setCashAmount(20000)" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-white cursor-pointer">20rb</button>
+                        <button type="button" onclick="setCashAmount(50000)" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-white cursor-pointer">50rb</button>
+                        <button type="button" onclick="setCashAmount(100000)" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-white cursor-pointer">100rb</button>
+                    </div>
+                    <div class="flex justify-between items-center pt-1.5 border-t border-white/10 text-xs">
+                        <span class="text-neutral-400">Kembalian</span>
+                        <span id="pos-change" class="font-bold text-emerald-400 text-sm">Rp 0</span>
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" id="pos-submit-btn" onclick="submitPosOrder()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm transition-colors cursor-pointer shadow-lg shadow-emerald-900/30">
+                Bayar &amp; Cetak Struk
+            </button>
+        </aside>
+    </div>
+</div>
+
+<!-- Modal Simulasi Midtrans Sandbox (dipakai bila Server/Client Key belum diisi) -->
+<div id="midtrans-sim-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+    <div class="w-full max-w-sm bg-[#1F1F1F] border border-white/15 rounded-2xl p-6 shadow-2xl space-y-4 text-center">
+        <div>
+            <span class="text-[11px] font-bold uppercase tracking-widest text-emerald-400">Midtrans Sandbox · Simulasi</span>
+            <h3 class="text-lg font-extrabold text-white mt-1">Pembayaran QRIS / Transfer</h3>
+        </div>
+        <div id="midtrans-sim-qr" class="w-40 h-40 mx-auto rounded-xl bg-white p-3 flex items-center justify-center"></div>
+        <div class="space-y-1 text-xs text-neutral-400">
+            <p>Order ID: <span id="midtrans-sim-order" class="font-mono text-white"></span></p>
+            <p>Total: <span id="midtrans-sim-total" class="font-bold text-[#FF5E00]"></span></p>
+        </div>
+        <div class="flex flex-col gap-2 pt-1">
+            <button type="button" onclick="runMidtransSimulation('paid')" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm cursor-pointer">
+                Simulasikan Pembayaran Berhasil
+            </button>
+            <button type="button" onclick="runMidtransSimulation('cancel')" class="w-full py-2 rounded-xl bg-white/10 hover:bg-white/20 text-neutral-200 font-semibold text-xs cursor-pointer">
+                Batalkan
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+{% if midtrans_snap_js_url %}
+<script src="{{ midtrans_snap_js_url }}" data-client-key="{{ midtrans_client_key }}"></script>
+{% endif %}
+<script>
+    const POS_PRODUCTS = {{ products_json|safe }};
+    const PRODUCT_MAP = {};
+    POS_PRODUCTS.forEach(p => { PRODUCT_MAP[p.id] = p; });
+
+    let cart = [];
+    let activeCategory = 'all';
+    let orderType = 'dine-in';
+    let paymentMethod = 'cash';
+    let appliedPromo = null; // { code, discount_percentage }
+
+    function formatRp(num) {
+        return 'Rp ' + Math.max(0, Math.round(num)).toLocaleString('id-ID');
+    }
+
+    function showError(msg) {
+        const el = document.getElementById('pos-error');
+        if (!msg) {
+            el.classList.add('hidden');
+            el.textContent = '';
+            return;
+        }
+        el.textContent = msg;
+        el.classList.remove('hidden');
+    }
+
+    function selectCategory(catId, btn) {
+        activeCategory = catId;
+        document.querySelectorAll('.cat-pill').forEach(b => {
+            b.className = 'cat-pill px-4 py-1.5 rounded-full text-xs font-semibold bg-[#1F1F1F] text-neutral-300 border border-white/10 hover:border-[#FF5E00] transition-colors cursor-pointer';
+        });
+        btn.className = 'cat-pill px-4 py-1.5 rounded-full text-xs font-bold bg-[#FF5E00] text-black transition-colors cursor-pointer';
+        filterProducts();
+    }
+
+    function filterProducts() {
+        const q = (document.getElementById('pos-search').value || '').trim().toLowerCase();
+        document.querySelectorAll('.pos-product-card').forEach(card => {
+            const name = card.getAttribute('data-name') || '';
+            const cat = card.getAttribute('data-cat') || '';
+            const matchName = !q || name.includes(q);
+            const matchCat = activeCategory === 'all' || cat === activeCategory;
+            card.style.display = (matchName && matchCat) ? 'flex' : 'none';
+        });
+    }
+
+    function setOrderType(type) {
+        orderType = type;
+        ['dine-in', 'take_away'].forEach(t => {
+            const btn = document.getElementById('ot-' + t);
+            if (t === type) {
+                btn.className = 'py-2 rounded-xl text-xs font-bold bg-[#FF5E00] text-black transition-colors cursor-pointer';
+            } else {
+                btn.className = 'py-2 rounded-xl text-xs font-semibold bg-[#141414] text-neutral-300 border border-white/10 hover:border-white/30 transition-colors cursor-pointer';
+            }
+        });
+    }
+
+    function setPaymentMethod(method) {
+        paymentMethod = method;
+        ['cash', 'qris', 'transfer'].forEach(m => {
+            const btn = document.getElementById('pm-' + m);
+            if (m === method) {
+                btn.className = 'py-2 rounded-xl text-xs font-bold bg-[#FF5E00] text-black transition-colors cursor-pointer';
+            } else {
+                btn.className = 'py-2 rounded-xl text-xs font-semibold bg-[#141414] text-neutral-300 border border-white/10 hover:border-white/30 transition-colors cursor-pointer';
+            }
+        });
+        document.getElementById('cash-box').style.display = (method === 'cash') ? 'block' : 'none';
+        updateChange();
+    }
+
+    function addToPosCart(productId) {
+        showError('');
+        const p = PRODUCT_MAP[productId];
+        if (!p || p.stock <= 0) return;
+
+        const existing = cart.find(item => item.id === productId);
+        if (existing) {
+            if (existing.qty >= p.stock) {
+                showError(`Stok "${p.name}" tersisa ${p.stock}.`);
+                return;
+            }
+            existing.qty += 1;
+        } else {
+            cart.push({ id: p.id, name: p.name, price: p.price, qty: 1, stock: p.stock });
+        }
+        renderCart();
+    }
+
+    function changeQty(productId, delta) {
+        showError('');
+        const idx = cart.findIndex(item => item.id === productId);
+        if (idx === -1) return;
+        const nextQty = cart[idx].qty + delta;
+        if (nextQty <= 0) {
+            cart.splice(idx, 1);
+        } else if (nextQty > cart[idx].stock) {
+            showError(`Stok "${cart[idx].name}" tersisa ${cart[idx].stock}.`);
+            return;
+        } else {
+            cart[idx].qty = nextQty;
+        }
+        renderCart();
+    }
+
+    function clearPosCart() {
+        cart = [];
+        appliedPromo = null;
+        document.getElementById('pos-promo-input').value = '';
+        const pm = document.getElementById('pos-promo-msg');
+        pm.classList.add('hidden');
+        document.getElementById('pos-cash').value = '';
+        showError('');
+        renderCart();
+    }
+
+    function computeTotals() {
+        const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+        const discount = appliedPromo ? Math.round(subtotal * appliedPromo.discount_percentage / 100) : 0;
+        const total = Math.max(0, subtotal - discount);
+        return { subtotal, discount, total };
+    }
+
+    function renderCart() {
+        const box = document.getElementById('pos-cart-items');
+        if (!cart.length) {
+            box.innerHTML = '<p class="text-xs text-neutral-500 text-center py-6">Klik produk di sebelah kiri untuk menambahkan ke transaksi.</p>';
+        } else {
+            box.innerHTML = cart.map(item => `
+                <div class="flex items-center justify-between gap-2 bg-[#141414] border border-white/10 rounded-xl p-2.5">
+                    <div class="min-w-0 flex-1">
+                        <div class="text-xs font-bold text-white truncate">${item.name}</div>
+                        <div class="text-[11px] text-[#FF5E00] font-semibold">${formatRp(item.price)}</div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="changeQty(${item.id}, -1)" class="w-6 h-6 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer">-</button>
+                        <span class="w-6 text-center text-xs font-bold text-white">${item.qty}</span>
+                        <button type="button" onclick="changeQty(${item.id}, 1)" class="w-6 h-6 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer">+</button>
+                    </div>
+                    <div class="text-xs font-bold text-white w-20 text-right shrink-0">${formatRp(item.price * item.qty)}</div>
+                </div>
+            `).join('');
+        }
+
+        const { subtotal, discount, total } = computeTotals();
+        document.getElementById('pos-subtotal').textContent = formatRp(subtotal);
+        const discRow = document.getElementById('pos-discount-row');
+        if (appliedPromo && discount > 0) {
+            discRow.classList.remove('hidden');
+            document.getElementById('pos-discount-label').textContent = `Diskon (${appliedPromo.code} - ${appliedPromo.discount_percentage}%)`;
+            document.getElementById('pos-discount-val').textContent = '-' + formatRp(discount);
+        } else {
+            discRow.classList.add('hidden');
+        }
+        document.getElementById('pos-total').textContent = formatRp(total);
+        updateChange();
+    }
+
+    function setExactCash() {
+        const { total } = computeTotals();
+        document.getElementById('pos-cash').value = total;
+        updateChange();
+    }
+
+    function setCashAmount(val) {
+        document.getElementById('pos-cash').value = val;
+        updateChange();
+    }
+
+    function updateChange() {
+        const { total } = computeTotals();
+        const cashVal = parseInt(document.getElementById('pos-cash').value || '0', 10);
+        const el = document.getElementById('pos-change');
+        if (cashVal === 0 && total > 0) {
+            el.textContent = 'Rp 0';
+            el.className = 'font-bold text-neutral-400 text-sm';
+            return;
+        }
+        const diff = cashVal - total;
+        if (diff < 0) {
+            el.textContent = 'Kurang ' + formatRp(-diff);
+            el.className = 'font-bold text-red-400 text-sm';
+        } else {
+            el.textContent = formatRp(diff);
+            el.className = 'font-bold text-emerald-400 text-sm';
+        }
+    }
+
+    async function applyPromo() {
+        const code = (document.getElementById('pos-promo-input').value || '').trim().toUpperCase();
+        const msgEl = document.getElementById('pos-promo-msg');
+        msgEl.classList.remove('hidden');
+        if (!code) {
+            appliedPromo = null;
+            msgEl.textContent = 'Promo dibatalkan.';
+            msgEl.className = 'text-[11px] mt-1.5 text-neutral-400';
+            renderCart();
+            return;
+        }
+
+        try {
+            const resp = await fetch(`{% url 'kasir_check_promo' %}?code=${encodeURIComponent(code)}`);
+            const data = await resp.json();
+            if (!resp.ok || !data.valid) {
+                appliedPromo = null;
+                msgEl.textContent = data.message || 'Kode promo tidak valid.';
+                msgEl.className = 'text-[11px] mt-1.5 text-red-400';
+            } else {
+                appliedPromo = { code: data.code, discount_percentage: data.discount_percentage };
+                msgEl.textContent = `Promo ${data.code} aktif: diskon ${data.discount_percentage}%.`;
+                msgEl.className = 'text-[11px] mt-1.5 text-emerald-400';
+            }
+            renderCart();
+        } catch (err) {
+            msgEl.textContent = 'Gagal memvalidasi promo.';
+            msgEl.className = 'text-[11px] mt-1.5 text-red-400';
+        }
+    }
+
+    async function submitPosOrder() {
+        showError('');
+        if (!cart.length) {
+            showError('Tambahkan minimal 1 produk sebelum checkout.');
+            return;
+        }
+        const { total } = computeTotals();
+        const rawCash = document.getElementById('pos-cash').value;
+        const cashReceived = rawCash !== '' ? parseInt(rawCash, 10) : total;
+
+        if (paymentMethod === 'cash' && cashReceived < total) {
+            showError('Nominal uang diterima kurang dari total pembayaran.');
+            return;
+        }
+
+        const btn = document.getElementById('pos-submit-btn');
+        btn.disabled = true;
+        btn.textContent = 'Memproses...';
+
+        try {
+            const resp = await fetch("{% url 'kasir_pos_checkout' %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}',
+                },
+                body: JSON.stringify({
+                    items: cart.map(i => ({ id: i.id, qty: i.qty })),
+                    order_type: orderType,
+                    payment_method: paymentMethod,
+                    customer_name: document.getElementById('pos-customer').value,
+                    promo_code: appliedPromo ? appliedPromo.code : '',
+                    cash_received: paymentMethod === 'cash' ? cashReceived : null,
+                }),
+            });
+            const data = await resp.json();
+            if (!resp.ok || !data.ok) {
+                showError(data.message || 'Gagal menyimpan transaksi.');
+                btn.disabled = false;
+                btn.textContent = 'Bayar & Cetak Struk';
+                return;
+            }
+
+            if (data.payment_flow === 'simulation') {
+                openMidtransSimulation(data);
+                return;
+            }
+
+            if (data.payment_flow === 'sandbox' || data.payment_flow === 'production') {
+                if (typeof snap === 'undefined') {
+                    showError('Midtrans Snap gagal dimuat. Periksa koneksi internet / Client Key.');
+                    btn.disabled = false;
+                    btn.textContent = 'Bayar & Cetak Struk';
+                    return;
+                }
+                snap.pay(data.snap_token, {
+                    onSuccess: function () { confirmMidtransPayment(data); },
+                    onPending: function () { showError('Pembayaran masih tertunda. Konfirmasi ulang setelah pembayaran selesai.'); resetPosSubmit(); },
+                    onError: function () { showError('Pembayaran Midtrans gagal.'); resetPosSubmit(); },
+                    onClose: function () { showError('Jendela pembayaran ditutup sebelum selesai.'); resetPosSubmit(); },
+                });
+                return;
+            }
+
+            window.location.href = data.redirect_url;
+        } catch (err) {
+            showError('Terjadi kesalahan koneksi. Coba lagi.');
+            resetPosSubmit();
+        }
+    }
+
+    function resetPosSubmit() {
+        const btn = document.getElementById('pos-submit-btn');
+        btn.disabled = false;
+        btn.textContent = 'Bayar & Cetak Struk';
+    }
+
+    async function confirmMidtransPayment(data) {
+        try {
+            const resp = await fetch(data.confirm_url, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+            });
+            const result = await resp.json();
+            if (result.ok) {
+                window.location.href = result.redirect_url || data.redirect_url;
+                return;
+            }
+            showError(result.message || 'Pembayaran belum terkonfirmasi oleh Midtrans.');
+        } catch (err) {
+            showError('Gagal mengonfirmasi status pembayaran.');
+        }
+        resetPosSubmit();
+    }
+
+    let activeSimulation = null;
+
+    function openMidtransSimulation(data) {
+        activeSimulation = data;
+        document.getElementById('midtrans-sim-order').textContent = data.midtrans_order_id;
+        document.getElementById('midtrans-sim-total').textContent = formatRp(data.total_amount);
+        document.getElementById('midtrans-sim-qr').innerHTML = generateFakeQr(data.midtrans_order_id);
+        document.getElementById('midtrans-sim-modal').classList.remove('hidden');
+    }
+
+    function closeMidtransSimulation() {
+        activeSimulation = null;
+        document.getElementById('midtrans-sim-modal').classList.add('hidden');
+        resetPosSubmit();
+    }
+
+    function generateFakeQr(seed) {
+        let hash = 0;
+        for (const ch of seed) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+        let cells = '';
+        const size = 21;
+        for (let y = 0; y < size; y++) {
+            for (let x = 0; x < size; x++) {
+                const finder = (x < 7 && y < 7) || (x >= size - 7 && y < 7) || (x < 7 && y >= size - 7);
+                const border = finder && (x === 0 || y === 0 || x === 6 || y === 6 || x === size - 1 || y === size - 1 || x === size - 7 || y === size - 7);
+                const inner = finder && x > 1 && x < 5 && y > 1 && y < 5;
+                const hashBit = (((hash >> ((x * size + y) % 24)) ^ (x * 7 + y * 13)) & 1) === 1;
+                const dark = border || inner || (!finder && hashBit);
+                if (dark) cells += `<rect x="${x}" y="${y}" width="1" height="1" />`;
+            }
+        }
+        return `<svg viewBox="0 0 ${size} ${size}" class="w-full h-full" fill="#111" xmlns="http://www.w3.org/2000/svg">${cells}</svg>`;
+    }
+
+    async function runMidtransSimulation(action) {
+        if (!activeSimulation) return;
+        try {
+            const resp = await fetch(activeSimulation.confirm_url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}',
+                },
+                body: JSON.stringify({ action: action }),
+            });
+            const result = await resp.json();
+            document.getElementById('midtrans-sim-modal').classList.add('hidden');
+            if (action === 'paid' && result.ok) {
+                window.location.href = result.redirect_url || activeSimulation.redirect_url;
+                return;
+            }
+            showError(action === 'cancel' ? 'Pembayaran simulasi dibatalkan.' : (result.message || 'Simulasi gagal.'));
+        } catch (err) {
+            showError('Gagal memproses simulasi pembayaran.');
+        }
+        closeMidtransSimulation();
+    }
+</script>
+{% endblock %}

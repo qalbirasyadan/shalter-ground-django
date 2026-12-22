@@ -1,0 +1,72 @@
+{% extends 'admin/layout/base.html' %}
+{% load store_extras %}
+
+{% block title %}Order Management - Admin{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-[#FF5E00]">Transactions</span>
+            <h1 class="text-3xl font-extrabold text-white mt-1">Order Management</h1>
+        </div>
+        <a href="{% url 'admin_dashboard' %}" class="text-sm text-neutral-400 hover:text-white font-semibold transition-colors w-fit">&larr; Back to Dashboard</a>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="bg-emerald-950/70 border border-emerald-500/40 text-emerald-200 px-4 py-3 rounded-xl text-sm mb-6">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="bg-[#171717] rounded-2xl shadow-lg border border-white/10 overflow-hidden">
+        <div class="p-6 border-b border-white/10">
+            <h2 class="text-lg font-bold text-white">All Orders</h2>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                    <tr class="bg-black/30 border-b border-white/10 text-xs uppercase tracking-wider text-neutral-400">
+                        <th class="px-6 py-3.5 font-semibold">Order ID</th>
+                        <th class="px-6 py-3.5 font-semibold">Customer</th>
+                        <th class="px-6 py-3.5 font-semibold">Total</th>
+                        <th class="px-6 py-3.5 font-semibold">Status</th>
+                        <th class="px-6 py-3.5 font-semibold">Date</th>
+                        <th class="px-6 py-3.5 font-semibold text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-white/10">
+                    {% for order in orders %}
+                    <tr class="hover:bg-white/5 transition-colors">
+                        <td class="px-6 py-4 font-mono text-neutral-300 font-semibold">#{{ order.id }}</td>
+                        <td class="px-6 py-4 font-semibold text-white">{{ order.customer_display_name }}</td>
+                        <td class="px-6 py-4 text-neutral-200 font-mono">Rp {{ order.total_amount|rupiah }}</td>
+                        <td class="px-6 py-4">
+                            <span class="px-2.5 py-1 rounded-full text-xs font-semibold border capitalize
+                                {% if order.status == 'pending' %}bg-yellow-500/20 text-yellow-300 border-yellow-500/30
+                                {% elif order.status == 'processing' %}bg-blue-500/20 text-blue-300 border-blue-500/30
+                                {% elif order.status == 'completed' %}bg-emerald-500/20 text-emerald-300 border-emerald-500/30
+                                {% elif order.status == 'cancelled' %}bg-red-500/20 text-red-300 border-red-500/30
+                                {% else %}bg-neutral-800 text-neutral-300 border-white/10{% endif %}">
+                                {{ order.status }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-neutral-400">{{ order.created_at|date:"d M Y H:i" }}</td>
+                        <td class="px-6 py-4 text-right whitespace-nowrap">
+                            <a href="{% url 'admin_orders_show' order.pk %}" class="text-[#FF5E00] hover:underline font-semibold transition-colors">
+                                View Details
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="px-6 py-12 text-center text-neutral-500">No orders found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,289 @@
+{% extends 'admin/layout/base.html' %}
+{% load store_extras %}
+
+{% block title %}Laporan Penjualan Bulanan - Admin{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+    @media print {
+        body * { visibility: hidden; }
+        .printable-area, .printable-area * { visibility: visible; color: #000 !important; background: #fff !important; }
+        .printable-area { position: absolute; left: 0; top: 0; width: 100%; }
+        .no-print { display: none !important; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print">
+        <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-[#FF5E00]">Analytics &amp; Laporan</span>
+            <h1 class="text-3xl font-extrabold text-white mt-1">Penjualan Per Bulan ({{ selected_year }})</h1>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+            <form action="{% url 'admin_reports_index' %}" method="GET" class="flex flex-wrap items-center gap-2">
+                <label for="month" class="text-xs font-semibold text-neutral-400">Bulan:</label>
+                <select name="month" id="month" onchange="this.form.submit()" class="bg-[#171717] border border-white/15 text-white text-sm font-bold rounded-xl px-3 py-2 focus:outline-none focus:border-[#FF5E00] cursor-pointer">
+                    {% for m in available_months %}
+                        <option value="{{ m.num }}" {% if m.num == selected_month %}selected{% endif %}>{{ m.label }}</option>
+                    {% endfor %}
+                </select>
+                <label for="year" class="text-xs font-semibold text-neutral-400">Tahun:</label>
+                <select name="year" id="year" onchange="this.form.submit()" class="bg-[#171717] border border-white/15 text-white text-sm font-bold rounded-xl px-4 py-2 focus:outline-none focus:border-[#FF5E00] cursor-pointer">
+                    {% for y in available_years %}
+                        <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+            <form action="{% url 'admin_reports_export_excel' %}" method="GET" class="inline">
+                <input type="hidden" name="year" value="{{ selected_year }}">
+                <input type="hidden" name="month" value="{{ selected_month }}">
+                <input type="hidden" name="start_date" value="{{ start_date|date:'Y-m-d' }}">
+                <input type="hidden" name="end_date" value="{{ end_date|date:'Y-m-d' }}">
+                <button type="submit" class="inline-flex items-center gap-2 bg-[#FF5E00] hover:bg-[#e05200] text-black font-bold text-sm py-2 px-4 rounded-xl transition-colors cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" /></svg>
+                    Buat Laporan Excel
+                </button>
+            </form>
+            <button type="button" onclick="window.print()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm py-2 px-4 rounded-xl transition-colors cursor-pointer">
+                Print Laporan
+            </button>
+            <a href="{% url 'admin_dashboard' %}" class="text-sm text-neutral-400 hover:text-white font-semibold transition-colors">&larr; Dashboard</a>
+        </div>
+    </div>
+
+    <!-- Yearly KPI Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div class="bg-[#171717] rounded-2xl p-5 border border-white/10">
+            <h3 class="text-neutral-400 text-xs uppercase font-bold tracking-wider mb-1.5">Total Omzet {{ selected_year }}</h3>
+            <p class="text-2xl font-extrabold text-[#FF5E00]">Rp {{ year_revenue|rupiah }}</p>
+        </div>
+        <div class="bg-[#171717] rounded-2xl p-5 border border-white/10">
+            <h3 class="text-neutral-400 text-xs uppercase font-bold tracking-wider mb-1.5">Total Transaksi {{ selected_year }}</h3>
+            <p class="text-2xl font-extrabold text-white">{{ year_orders_count }}</p>
+        </div>
+        <div class="bg-[#171717] rounded-2xl p-5 border border-white/10">
+            <h3 class="text-neutral-400 text-xs uppercase font-bold tracking-wider mb-1.5">Rata-rata / Bulan Aktif</h3>
+            <p class="text-2xl font-extrabold text-emerald-400">Rp {{ avg_monthly_revenue|rupiah }}</p>
+        </div>
+        <div class="bg-[#171717] rounded-2xl p-5 border border-white/10">
+            <h3 class="text-neutral-400 text-xs uppercase font-bold tracking-wider mb-1.5">Bulan Tertinggi</h3>
+            {% if best_month %}
+                <p class="text-2xl font-extrabold text-blue-400">{{ best_month.label }}</p>
+                <p class="text-xs text-neutral-400 mt-0.5">Rp {{ best_month.revenue|rupiah }}</p>
+            {% else %}
+                <p class="text-2xl font-extrabold text-neutral-500">-</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Monthly Sales Chart -->
+    <div class="bg-[#171717] rounded-2xl p-6 border border-white/10 shadow-lg">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+            <div>
+                <h2 class="text-lg font-bold text-white">Grafik Penjualan Bulanan ({{ selected_year }})</h2>
+                <p class="text-xs text-neutral-400 mt-0.5">Perbandingan omzet (batang oranye) dan jumlah transaksi (garis biru).</p>
+            </div>
+        </div>
+        <div class="h-80 w-full relative">
+            <canvas id="monthlySalesChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Monthly Breakdown Table + Top Products -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-[#171717] rounded-2xl border border-white/10 shadow-lg overflow-hidden">
+            <div class="px-6 py-4 border-b border-white/10 bg-black/20">
+                <h2 class="text-base font-bold text-white">Rekap Data Per Bulan ({{ selected_year }})</h2>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-black/30 text-neutral-400 text-xs uppercase tracking-wider border-b border-white/10">
+                        <tr>
+                            <th class="px-6 py-3 font-semibold">Bulan</th>
+                            <th class="px-6 py-3 font-semibold text-center">Transaksi</th>
+                            <th class="px-6 py-3 font-semibold text-right">Total Omzet</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-white/10 text-neutral-300">
+                        {% for row in monthly_breakdown %}
+                        <tr class="hover:bg-white/5 transition-colors">
+                            <td class="px-6 py-3 font-semibold text-white">{{ row.label }} {{ selected_year }}</td>
+                            <td class="px-6 py-3 text-center">{{ row.orders_count }}</td>
+                            <td class="px-6 py-3 text-right font-mono font-semibold {% if row.revenue > 0 %}text-[#FF5E00]{% else %}text-neutral-500{% endif %}">
+                                Rp {{ row.revenue|rupiah }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="bg-[#171717] rounded-2xl border border-white/10 shadow-lg p-6 h-fit">
+            <h2 class="text-base font-bold text-white mb-4 pb-3 border-b border-white/10">Produk Terlaris ({{ selected_year }})</h2>
+            <ul class="space-y-3 text-sm">
+                {% for p in top_products %}
+                <li class="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#0E0E0E] border border-white/10">
+                    <span class="font-medium text-white truncate">{{ p.product__name|default:'Produk' }}</span>
+                    <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-[#FF5E00]/20 text-[#FF5E00] shrink-0">{{ p.total_qty }} terjual</span>
+                </li>
+                {% empty %}
+                <li class="text-neutral-500 text-xs py-6 text-center">Belum ada data penjualan produk di tahun {{ selected_year }}.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <!-- Detailed Period Transactions -->
+    <div class="printable-area space-y-5 pt-4 border-t border-white/10">
+        <div class="bg-[#171717] rounded-2xl shadow-lg border border-white/10 p-6 no-print">
+            <form action="{% url 'admin_reports_index' %}" method="GET" class="flex flex-wrap items-end gap-4">
+                <input type="hidden" name="year" value="{{ selected_year }}">
+                <input type="hidden" name="month" value="{{ selected_month }}">
+                <div>
+                    <label class="block text-neutral-400 text-xs font-semibold mb-1.5">Tanggal Mulai</label>
+                    <input type="date" name="start_date" value="{{ start_date|date:'Y-m-d' }}"
+                           class="bg-[#0E0E0E] border border-white/15 text-white text-sm rounded-xl focus:outline-none focus:border-[#FF5E00] px-4 py-2.5">
+                </div>
+                <div>
+                    <label class="block text-neutral-400 text-xs font-semibold mb-1.5">Tanggal Akhir</label>
+                    <input type="date" name="end_date" value="{{ end_date|date:'Y-m-d' }}"
+                           class="bg-[#0E0E0E] border border-white/15 text-white text-sm rounded-xl focus:outline-none focus:border-[#FF5E00] px-4 py-2.5">
+                </div>
+                <button type="submit" class="bg-[#FF5E00] hover:bg-[#e05200] text-black font-bold text-sm py-2.5 px-6 rounded-xl transition-colors cursor-pointer">Filter Detail</button>
+            </form>
+        </div>
+
+        <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+                <h2 class="text-xl text-white font-bold">Detail Transaksi</h2>
+                <p class="text-sm text-neutral-400">Periode: {{ start_date|date:"d M Y" }} - {{ end_date|date:"d M Y" }} ({{ total_orders }} transaksi, Rp {{ total_revenue|rupiah }})</p>
+            </div>
+        </div>
+
+        <div class="bg-[#171717] rounded-2xl shadow-lg border border-white/10 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-black/30 border-b border-white/10 text-neutral-400 text-xs uppercase tracking-wider">
+                            <th class="px-6 py-3.5 font-semibold">Tanggal</th>
+                            <th class="px-6 py-3.5 font-semibold">Nota</th>
+                            <th class="px-6 py-3.5 font-semibold">Pelanggan</th>
+                            <th class="px-6 py-3.5 font-semibold">Pembayaran</th>
+                            <th class="px-6 py-3.5 font-semibold">Kasir</th>
+                            <th class="px-6 py-3.5 font-semibold text-right">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-white/10 text-neutral-300">
+                        {% for order in orders %}
+                        <tr class="hover:bg-white/5 transition-colors">
+                            <td class="px-6 py-4 text-neutral-400">{{ order.created_at|date:"d/m/Y H:i" }}</td>
+                            <td class="px-6 py-4 font-mono text-white font-semibold">#POS-{{ order.id }}</td>
+                            <td class="px-6 py-4">{{ order.guest_name|default:'Walk-in' }}</td>
+                            <td class="px-6 py-4 uppercase text-xs font-semibold">{{ order.payment_method }}</td>
+                            <td class="px-6 py-4 text-neutral-400">{{ order.confirmed_by.name|default:'-' }}</td>
+                            <td class="px-6 py-4 text-right font-mono font-semibold text-white">Rp {{ order.total_amount|rupiah }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="px-6 py-10 text-center text-neutral-500">Tidak ada transaksi selesai di periode ini.</td>
+                        </tr>
+                        {% endfor %}
+                        <tr class="bg-black/30 font-bold text-white border-t border-white/15">
+                            <td colspan="5" class="px-6 py-4 text-right">Total Periode</td>
+                            <td class="px-6 py-4 text-right font-mono text-[#FF5E00]">Rp {{ total_revenue|rupiah }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const ctx = document.getElementById('monthlySalesChart');
+    if (ctx && typeof Chart !== 'undefined') {
+        const labels = {{ monthly_labels_json|safe }};
+        const revenueData = {{ monthly_revenue_json|safe }};
+        const ordersData = {{ monthly_orders_json|safe }};
+
+        new Chart(ctx, {
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        type: 'bar',
+                        label: 'Omzet (Rp)',
+                        data: revenueData,
+                        backgroundColor: 'rgba(255, 94, 0, 0.78)',
+                        borderColor: '#FF5E00',
+                        borderWidth: 1,
+                        borderRadius: 8,
+                        yAxisID: 'y',
+                    },
+                    {
+                        type: 'line',
+                        label: 'Jumlah Transaksi',
+                        data: ordersData,
+                        borderColor: '#60A5FA',
+                        backgroundColor: '#60A5FA',
+                        borderWidth: 2.5,
+                        tension: 0.35,
+                        pointRadius: 4,
+                        yAxisID: 'y1',
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: {
+                        labels: { color: '#D4D4D4', font: { size: 12, weight: 'bold' } }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                if (context.dataset.yAxisID === 'y') {
+                                    return ' Omzet: Rp ' + Number(context.raw || 0).toLocaleString('id-ID');
+                                }
+                                return ' Transaksi: ' + context.raw;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: { color: '#A3A3A3' },
+                        grid: { color: 'rgba(255,255,255,0.06)' }
+                    },
+                    y: {
+                        type: 'linear',
+                        position: 'left',
+                        beginAtZero: true,
+                        ticks: {
+                            color: '#A3A3A3',
+                            callback: value => 'Rp ' + Number(value).toLocaleString('id-ID')
+                        },
+                        grid: { color: 'rgba(255,255,255,0.06)' }
+                    },
+                    y1: {
+                        type: 'linear',
+                        position: 'right',
+                        beginAtZero: true,
+                        ticks: {
+                            color: '#60A5FA',
+                            precision: 0
+                        },
+                        grid: { drawOnChartArea: false }
+                    }
+                }
+            }
+        });
+    }
+</script>
+{% endblock %}

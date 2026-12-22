@@ -1,0 +1,76 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+    <title>Login - Shalter Ground POS</title>
+</head>
+<body class="bg-[#141414] text-neutral-100 min-h-screen flex items-center justify-center p-4 antialiased" style="background-image: radial-gradient(circle at top, rgba(255,94,0,0.18), transparent 55%);">
+    <div class="w-full max-w-md">
+        <div class="text-center mb-6">
+            <div class="inline-flex items-center gap-2.5">
+                <img src="{% static 'images/logo.png' %}" alt="Shalter Ground" class="h-10 w-10 rounded-xl object-cover border border-white/15">
+                <span class="font-display text-5xl leading-none text-white">Shalter <span class="text-[#FF5E00]">POS</span></span>
+            </div>
+        </div>
+
+        <div class="bg-[#1F1F1F] border border-white/10 rounded-2xl shadow-2xl p-6 sm:p-8">
+            <form action="{% url 'login' %}" method="post" class="space-y-5">
+                {% csrf_token %}
+                <div>
+                    <h1 class="text-2xl font-bold text-white">Sign in to POS</h1>
+                    <p class="text-sm text-neutral-400 mt-1">Masuk menggunakan akun Admin/Owner atau Kasir.</p>
+                </div>
+
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="p-3.5 bg-emerald-950/70 border border-emerald-500/40 rounded-xl text-emerald-200 text-sm">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+
+                {% if errors_list %}
+                    <div class="p-3.5 bg-red-950/70 border border-red-500/40 rounded-xl text-red-200 text-sm">
+                        <ul class="list-disc list-inside space-y-1">
+                            {% for err in errors_list %}
+                                <li>{{ err }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+
+                <div>
+                    <label for="email" class="block mb-2 text-sm font-semibold text-neutral-300">Email Address</label>
+                    <input type="email" id="email" name="email" value="{{ old_email|default:'' }}" class="w-full bg-[#141414] border border-white/15 text-white text-sm rounded-xl px-4 py-3 placeholder:text-neutral-500 focus:outline-none focus:border-[#FF5E00] transition-colors" placeholder="kasir@example.com" required />
+                </div>
+
+                <div>
+                    <label for="password" class="block mb-2 text-sm font-semibold text-neutral-300">Password</label>
+                    <input type="password" id="password" name="password" class="w-full bg-[#141414] border border-white/15 text-white text-sm rounded-xl px-4 py-3 placeholder:text-neutral-500 focus:outline-none focus:border-[#FF5E00] transition-colors" placeholder="••••••••" required />
+                </div>
+
+                <div class="flex items-center justify-between text-sm">
+                    <label for="checkbox-remember" class="inline-flex items-center gap-2 text-neutral-300 cursor-pointer">
+                        <input id="checkbox-remember" name="remember" type="checkbox" value="1" class="w-4 h-4 rounded border-white/20 bg-[#141414] text-[#FF5E00] focus:ring-[#FF5E00]">
+                        <span>Remember me</span>
+                    </label>
+                    <a href="{% url 'password_request' %}" class="font-semibold text-[#FF5E00] hover:underline">Lost Password?</a>
+                </div>
+
+                <button type="submit" class="w-full bg-[#FF5E00] hover:bg-[#e05200] text-black font-bold text-sm rounded-xl px-4 py-3 transition-colors cursor-pointer shadow-lg shadow-orange-600/20">
+                    Masuk ke Sistem POS
+                </button>
+            </form>
+        </div>
+
+        <p class="text-center mt-5 text-xs text-neutral-500">
+            Shalter Ground — Internal Point of Sale Portal
+        </p>
+    </div>
+</body>
+</html>

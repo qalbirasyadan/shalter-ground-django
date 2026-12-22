@@ -1,0 +1,69 @@
+{% extends 'admin/layout/base.html' %}
+
+{% block title %}Kelola Akun Kasir - Admin{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-[#FF5E00]">Staff POS</span>
+            <h1 class="text-3xl font-extrabold text-white mt-1">Akun Kasir</h1>
+        </div>
+        <div class="flex flex-wrap gap-2.5 text-sm">
+            <a href="{% url 'admin_dashboard' %}" class="px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-xl font-semibold transition-colors">&larr; Dashboard</a>
+            <a href="{% url 'admin_kasir_create' %}" class="px-4 py-2 bg-[#FF5E00] hover:bg-[#e05200] text-black rounded-xl font-bold transition-colors">+ Tambah Akun Kasir</a>
+        </div>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="{% if 'error' in message.tags %}bg-red-950/70 border-red-500/40 text-red-200{% else %}bg-emerald-950/70 border-emerald-500/40 text-emerald-200{% endif %} border px-4 py-3 rounded-xl text-sm mb-6">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="bg-[#171717] rounded-2xl border border-white/10 overflow-hidden shadow-lg">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+                <thead class="bg-black/30 text-neutral-400 text-xs uppercase tracking-wider border-b border-white/10">
+                    <tr>
+                        <th class="px-6 py-3.5 font-semibold">Nama</th>
+                        <th class="px-6 py-3.5 font-semibold">Email Login</th>
+                        <th class="px-6 py-3.5 font-semibold">Status</th>
+                        <th class="px-6 py-3.5 font-semibold">Dibuat</th>
+                        <th class="px-6 py-3.5 font-semibold text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-white/10">
+                    {% for k in kasirs %}
+                    <tr class="hover:bg-white/5 transition-colors">
+                        <td class="px-6 py-4 font-semibold text-white">{{ k.name }}</td>
+                        <td class="px-6 py-4 text-neutral-300 font-mono text-xs">{{ k.email }}</td>
+                        <td class="px-6 py-4">
+                            {% if k.is_active %}
+                                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Aktif</span>
+                            {% else %}
+                                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-red-500/20 text-red-300 border border-red-500/30">Nonaktif</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 text-neutral-400">{{ k.created_at|date:"d M Y" }}</td>
+                        <td class="px-6 py-4 text-right space-x-3 whitespace-nowrap">
+                            <a href="{% url 'admin_users_edit' k.pk %}" class="text-blue-400 hover:underline font-semibold">Edit</a>
+                            <form action="{% url 'admin_users_destroy' k.pk %}" method="POST" class="inline" onsubmit="return confirm('Hapus akun kasir {{ k.name }}?')">
+                                {% csrf_token %}
+                                <button type="submit" class="text-red-400 hover:underline font-semibold cursor-pointer">Hapus</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="px-6 py-12 text-center text-neutral-500">
+                            Belum ada akun kasir. Klik <strong class="text-[#FF5E00]">+ Tambah Akun Kasir</strong> untuk membuat akun baru.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

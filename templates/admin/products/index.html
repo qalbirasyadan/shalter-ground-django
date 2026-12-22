@@ -1,0 +1,92 @@
+{% extends 'admin/layout/base.html' %}
+{% load store_extras %}
+
+{% block title %}Product Management - Admin{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-[#FF5E00]">Catalog</span>
+            <h1 class="text-3xl font-extrabold text-white mt-1">Product Management</h1>
+        </div>
+        <a href="{% url 'admin_dashboard' %}" class="text-sm text-neutral-400 hover:text-white font-semibold transition-colors w-fit">
+            &larr; Back to Dashboard
+        </a>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="bg-emerald-950/70 border border-emerald-500/40 text-emerald-200 px-4 py-3 rounded-xl text-sm mb-6">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="bg-[#171717] rounded-2xl shadow-lg border border-white/10 overflow-hidden">
+        <div class="p-6 border-b border-white/10 flex flex-col md:flex-row justify-between md:items-center gap-4">
+            <h2 class="text-lg font-bold text-white">All Products</h2>
+
+            <div class="flex flex-wrap items-center gap-3">
+                <form method="GET" action="{% url 'admin_products_index' %}">
+                    <select name="category_id" onchange="this.form.submit()" class="bg-[#0E0E0E] text-white border border-white/15 rounded-xl px-4 py-2 text-sm focus:outline-none focus:border-[#FF5E00] cursor-pointer">
+                        <option value="">All Categories</option>
+                        {% for category in categories %}
+                            <option value="{{ category.id }}" {% if selected_category_id == category.id|stringformat:'s' %}selected{% endif %}>
+                                {{ category.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </form>
+
+                <a href="{% url 'admin_products_create' %}" class="bg-[#FF5E00] hover:bg-[#e05200] text-black px-4 py-2 rounded-xl text-sm font-bold transition-colors">
+                    + Add New Product
+                </a>
+            </div>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                    <tr class="bg-black/30 border-b border-white/10 text-xs uppercase tracking-wider text-neutral-400">
+                        <th class="px-6 py-3.5 font-semibold">Image</th>
+                        <th class="px-6 py-3.5 font-semibold">Name</th>
+                        <th class="px-6 py-3.5 font-semibold">Category</th>
+                        <th class="px-6 py-3.5 font-semibold">Price</th>
+                        <th class="px-6 py-3.5 font-semibold">Stock</th>
+                        <th class="px-6 py-3.5 font-semibold text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-white/10">
+                    {% for product in products %}
+                    <tr class="hover:bg-white/5 transition-colors">
+                        <td class="px-6 py-4">
+                            {% if product.image_url %}
+                                <img src="{{ product.image_url }}" alt="{{ product.name }}" class="h-12 w-12 object-cover rounded-xl border border-white/10">
+                            {% else %}
+                                <div class="h-12 w-12 bg-neutral-800 rounded-xl flex items-center justify-center text-neutral-500 text-xs border border-white/10">No Img</div>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 font-semibold text-white">{{ product.name }}</td>
+                        <td class="px-6 py-4 text-neutral-400">{{ product.category.name|default:'-' }}</td>
+                        <td class="px-6 py-4 text-neutral-200 font-mono">Rp {{ product.price|rupiah }}</td>
+                        <td class="px-6 py-4 text-neutral-300">{{ product.stock }}</td>
+                        <td class="px-6 py-4 text-right space-x-3 whitespace-nowrap">
+                            <a href="{% url 'admin_products_edit' product.pk %}" class="text-blue-400 hover:text-blue-300 font-semibold transition-colors">Edit</a>
+                            <form action="{% url 'admin_products_destroy' product.pk %}" method="POST" class="inline-block" onsubmit="return confirm('Are you sure you want to delete this product?');">
+                                {% csrf_token %}
+                                <button type="submit" class="text-red-400 hover:text-red-300 font-semibold transition-colors cursor-pointer">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="px-6 py-12 text-center text-neutral-500">
+                            No products found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

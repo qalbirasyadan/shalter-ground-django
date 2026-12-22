@@ -1,0 +1,11 @@
+<form action="{% url 'order_track_search' %}" method="GET" class="mb-4">
+    <div class="mb-4">
+        <label for="order_code" class="block text-neutral-300 text-sm font-semibold mb-2">Order ID / Code</label>
+        <input type="text" name="order_code" id="order_code" placeholder="e.g. G-15 or 123456" class="w-full px-4 py-2.5 bg-neutral-900 border border-white/15 rounded-xl text-white text-sm placeholder:text-neutral-500 focus:outline-none focus:border-[#FF5E00] transition-colors" required value="{{ order_code|default:'' }}">
+    </div>
+    <div>
+        <button class="w-full bg-[#FF5E00] hover:bg-[#e05200] text-black font-bold py-2.5 px-4 rounded-xl text-sm transition-colors cursor-pointer" type="submit">
+            Track Order
+        </button>
+    </div>
+</form>

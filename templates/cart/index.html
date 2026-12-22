@@ -1,0 +1,319 @@
+{% extends 'layout.html' %}
+{% load store_extras %}
+
+{% block title %}Your Cart - Shalter Ground{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="mb-8 border-b border-white/10">
+        <ul class="flex flex-wrap -mb-px text-sm font-semibold text-center gap-2" id="myTab" role="tablist">
+            <li role="presentation">
+                <button class="inline-block px-5 py-3.5 border-b-2 text-[#FF5E00] border-[#FF5E00] text-base font-bold transition-colors cursor-pointer" id="cart-tab" type="button" role="tab" aria-controls="cart" aria-selected="true" onclick="switchTab('cart')">
+                    Shopping Cart
+                </button>
+            </li>
+            <li role="presentation">
+                <button class="inline-block px-5 py-3.5 border-b-2 border-transparent text-neutral-400 hover:text-white hover:border-white/20 text-base font-bold transition-colors cursor-pointer" id="track-tab" type="button" role="tab" aria-controls="track" aria-selected="false" onclick="switchTab('track')">
+                    Track Order
+                </button>
+            </li>
+            <li role="presentation">
+                <button class="inline-block px-5 py-3.5 border-b-2 border-transparent text-neutral-400 hover:text-white hover:border-white/20 text-base font-bold transition-colors cursor-pointer" id="history-tab" type="button" role="tab" aria-controls="history" aria-selected="false" onclick="switchTab('history')">
+                    Order History
+                </button>
+            </li>
+        </ul>
+    </div>
+
+    <div id="myTabContent">
+        <!-- Cart Tab -->
+        <div id="cart" role="tabpanel" aria-labelledby="cart-tab">
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="{% if 'error' in message.tags %}bg-red-950/70 border-red-500/40 text-red-200{% else %}bg-emerald-950/70 border-emerald-500/40 text-emerald-200{% endif %} border px-4 py-3 rounded-xl text-sm mb-6" role="alert">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            {% if order_placed %}
+                <div class="bg-[#1F1F1F] border border-[#FF5E00]/50 px-6 py-8 rounded-2xl mb-8 text-center shadow-xl" role="alert">
+                    <span class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 mb-3">Order Placed Successfully</span>
+                    <h3 class="font-bold text-xl text-white mb-2">Show this OTP code to cashier</h3>
+                    <p class="text-sm text-neutral-400 mb-4">Use the code below to pick up your order or verify with the cashier.</p>
+                    <div class="text-5xl sm:text-6xl font-mono font-extrabold text-[#FF5E00] tracking-widest mb-4">{{ placed_otp }}</div>
+                    <p class="text-sm text-neutral-300">Order ID: <strong class="text-white">{{ placed_order_id }}</strong></p>
+                    <p class="mt-4 text-sm text-neutral-400">
+                        You can view this order in the
+                        <button type="button" onclick="switchTab('history')" class="underline font-bold text-[#FF5E00] hover:text-orange-400 cursor-pointer">Order History</button> tab.
+                    </p>
+                </div>
+            {% endif %}
+
+            {% if cart_items %}
+                <div class="flex flex-col lg:flex-row gap-8">
+                    <div class="w-full lg:w-2/3">
+                        <div class="bg-[#1F1F1F] rounded-2xl border border-white/10 shadow-lg overflow-hidden">
+                            <div class="p-6 divide-y divide-white/10">
+                                {% for item in cart_items %}
+                                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-5 first:pt-0 last:pb-0">
+                                        <div class="flex items-center gap-4">
+                                            <div class="w-20 h-20 rounded-xl overflow-hidden bg-neutral-800 border border-white/10 shrink-0">
+                                                {% if item.product.image_url %}
+                                                    <img src="{{ item.product.image_url }}" alt="{{ item.product.name }}" class="w-full h-full object-cover">
+                                                {% else %}
+                                                    <div class="w-full h-full flex items-center justify-center text-neutral-500 text-xs">No Img</div>
+                                                {% endif %}
+                                            </div>
+                                            <div>
+                                                <h3 class="text-base font-bold text-white">{{ item.product.name }}</h3>
+                                                <p class="text-neutral-400 text-xs mt-0.5">{{ item.product.category.name|default:'Menu' }}</p>
+                                                <p class="text-[#FF5E00] font-bold text-sm mt-1">Rp {{ item.product.price|rupiah }}</p>
+                                            </div>
+                                        </div>
+
+                                        <div class="flex items-center justify-between sm:justify-end gap-4">
+                                            <form action="{% url 'cart_update' item.pk %}" method="POST" class="flex items-center">
+                                                {% csrf_token %}
+                                                <div class="flex h-9 border border-white/15 rounded-xl overflow-hidden bg-[#141414]">
+                                                    <button type="button"
+                                                        onclick="var pm_input = this.nextElementSibling; if(pm_input.value > 1) { pm_input.value--; pm_input.form.submit(); }"
+                                                        class="w-9 flex items-center justify-center text-neutral-300 hover:bg-white/10 hover:text-white transition-colors border-r border-white/15 font-bold cursor-pointer">
+                                                        -
+                                                    </button>
+                                                    <input type="text" inputmode="numeric" name="quantity" value="{{ item.quantity }}" min="1"
+                                                        class="w-11 text-center border-none bg-transparent text-white text-sm font-bold focus:outline-none"
+                                                        readonly>
+                                                    <button type="button"
+                                                        onclick="var pm_input = this.previousElementSibling; pm_input.value++; pm_input.form.submit();"
+                                                        class="w-9 flex items-center justify-center text-neutral-300 hover:bg-white/10 hover:text-white transition-colors border-l border-white/15 font-bold cursor-pointer">
+                                                        +
+                                                    </button>
+                                                </div>
+                                            </form>
+
+                                            <form action="{% url 'cart_destroy' item.pk %}" method="POST">
+                                                {% csrf_token %}
+                                                <button type="submit" class="text-red-400 hover:text-red-300 transition-colors p-2 rounded-xl hover:bg-red-500/10 cursor-pointer" title="Remove">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                                        <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+                                                    </svg>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="w-full lg:w-1/3">
+                        <div class="bg-[#1F1F1F] rounded-2xl border border-white/10 shadow-lg p-6 sticky top-24">
+                            <h2 class="text-xl font-bold mb-5 text-white">Order Summary</h2>
+                            <div class="space-y-3 mb-6 text-sm">
+                                <div class="flex justify-between text-neutral-400">
+                                    <span>Subtotal</span>
+                                    <span class="text-neutral-200 font-medium">Rp {{ subtotal|rupiah }}</span>
+                                </div>
+                                <div class="flex justify-between text-neutral-400">
+                                    <span>Tax (10%)</span>
+                                    <span class="text-neutral-200 font-medium">Rp {{ tax|rupiah }}</span>
+                                </div>
+                                <div class="border-t border-white/10 pt-3 flex justify-between font-bold text-base text-white">
+                                    <span>Total</span>
+                                    <span class="text-[#FF5E00]">Rp {{ grand_total|rupiah }}</span>
+                                </div>
+                            </div>
+
+                            <form action="{% url 'orders_store' %}" method="POST" class="space-y-5">
+                                {% csrf_token %}
+
+                                <div>
+                                    <label class="block text-sm font-bold text-neutral-200 mb-2.5">Order Type Service</label>
+                                    <div class="grid grid-cols-3 gap-2">
+                                        <div>
+                                            <input type="radio" name="order_type" id="type_dinein" value="dine-in" class="peer hidden" required>
+                                            <label for="type_dinein" class="block text-center p-3 border border-white/15 rounded-xl cursor-pointer bg-[#141414] text-neutral-300 hover:border-white/30 peer-checked:bg-[#FF5E00] peer-checked:text-black peer-checked:border-[#FF5E00] transition-all">
+                                                <div class="font-bold text-xs">Dine In</div>
+                                                <div class="text-[11px] opacity-75">Eat Here</div>
+                                            </label>
+                                        </div>
+                                        <div>
+                                            <input type="radio" name="order_type" id="type_takeout" value="take_away" class="peer hidden" required>
+                                            <label for="type_takeout" class="block text-center p-3 border border-white/15 rounded-xl cursor-pointer bg-[#141414] text-neutral-300 hover:border-white/30 peer-checked:bg-[#FF5E00] peer-checked:text-black peer-checked:border-[#FF5E00] transition-all">
+                                                <div class="font-bold text-xs">Take Out</div>
+                                                <div class="text-[11px] opacity-75">To Go</div>
+                                            </label>
+                                        </div>
+                                        <div>
+                                            <input type="radio" name="order_type" id="type_pickup" value="pickup" class="peer hidden" required>
+                                            <label for="type_pickup" class="block text-center p-3 border border-white/15 rounded-xl cursor-pointer bg-[#141414] text-neutral-300 hover:border-white/30 peer-checked:bg-[#FF5E00] peer-checked:text-black peer-checked:border-[#FF5E00] transition-all">
+                                                <div class="font-bold text-xs">Pick Up</div>
+                                                <div class="text-[11px] opacity-75">Pre-Order</div>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-bold text-neutral-200 mb-2.5">Payment Method</label>
+                                    <div class="space-y-2.5">
+                                        <div>
+                                            <input type="radio" name="payment_method" id="pay_cash" value="cash" class="peer hidden" required>
+                                            <label for="pay_cash" class="flex items-center p-3.5 bg-[#141414] border border-white/15 rounded-xl cursor-pointer hover:border-white/30 peer-checked:border-[#FF5E00] peer-checked:bg-[#FF5E00]/10 transition-all">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-emerald-400 mr-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+                                                </svg>
+                                                <span class="font-semibold text-sm text-white">Cash / Pay at Counter</span>
+                                            </label>
+                                        </div>
+                                        <div>
+                                            <input type="radio" name="payment_method" id="pay_qris" value="qris" class="peer hidden" required>
+                                            <label for="pay_qris" class="flex items-center p-3.5 bg-[#141414] border border-white/15 rounded-xl cursor-pointer hover:border-white/30 peer-checked:border-[#FF5E00] peer-checked:bg-[#FF5E00]/10 transition-all">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-blue-400 mr-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4h2v-4zM6 6h12v12H6V6z" />
+                                                </svg>
+                                                <span class="font-semibold text-sm text-white">QRIS / E-Wallet</span>
+                                            </label>
+                                        </div>
+                                        <div>
+                                            <input type="radio" name="payment_method" id="pay_transfer" value="transfer" class="peer hidden" required>
+                                            <label for="pay_transfer" class="flex items-center p-3.5 bg-[#141414] border border-white/15 rounded-xl cursor-pointer hover:border-white/30 peer-checked:border-[#FF5E00] peer-checked:bg-[#FF5E00]/10 transition-all">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-purple-400 mr-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                                                </svg>
+                                                <span class="font-semibold text-sm text-white">Bank Transfer</span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {% if not user.is_authenticated %}
+                                <div class="space-y-3 pt-2 border-t border-white/10">
+                                    <div>
+                                        <label for="guest_name" class="block text-xs font-semibold text-neutral-300 mb-1.5">Your Name</label>
+                                        <input type="text" name="guest_name" id="guest_name" required class="w-full px-3.5 py-2.5 bg-[#141414] border border-white/15 rounded-xl text-white text-sm placeholder:text-neutral-500 focus:outline-none focus:border-[#FF5E00]" placeholder="Enter your name">
+                                    </div>
+                                    <div>
+                                        <label for="guest_phone" class="block text-xs font-semibold text-neutral-300 mb-1.5">Phone (Optional)</label>
+                                        <input type="text" name="guest_phone" id="guest_phone" class="w-full px-3.5 py-2.5 bg-[#141414] border border-white/15 rounded-xl text-white text-sm placeholder:text-neutral-500 focus:outline-none focus:border-[#FF5E00]" placeholder="08...">
+                                    </div>
+                                </div>
+                                {% endif %}
+
+                                <button type="submit" class="w-full bg-[#FF5E00] hover:bg-[#e05200] text-black text-center py-3 rounded-xl font-bold text-sm transition-colors cursor-pointer shadow-lg shadow-orange-600/20">
+                                    Place Order &amp; Checkout
+                                </button>
+                            </form>
+                            <a href="{% url 'menu' %}" class="block w-full text-center py-2.5 text-neutral-400 hover:text-white mt-2 text-xs font-medium">
+                                Continue Shopping
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            {% else %}
+                <div class="text-center py-16 px-6 bg-[#1F1F1F] rounded-2xl border border-white/10">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 mx-auto text-neutral-600 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                    </svg>
+                    <h2 class="text-xl font-bold mb-2 text-white">Your cart is empty</h2>
+                    <p class="text-sm text-neutral-400 mb-6">Looks like you haven't added any delicious items yet.</p>
+                    <a href="{% url 'menu' %}" class="inline-block bg-[#FF5E00] hover:bg-[#e05200] text-black px-7 py-3 rounded-xl font-bold text-sm transition-colors">
+                        Start Shopping
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- History Tab -->
+        <div class="hidden" id="history" role="tabpanel" aria-labelledby="history-tab">
+            <div class="max-w-4xl mx-auto">
+                {% if recent_orders %}
+                    <div class="bg-[#1F1F1F] rounded-2xl border border-white/10 p-6 mb-8">
+                        <h2 class="text-xl font-bold text-white mb-5">Your Recent Orders</h2>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left text-neutral-300">
+                                <thead class="text-xs text-neutral-400 uppercase bg-black/30">
+                                    <tr>
+                                        <th scope="col" class="px-5 py-3">Order ID</th>
+                                        <th scope="col" class="px-5 py-3">Date</th>
+                                        <th scope="col" class="px-5 py-3">Status</th>
+                                        <th scope="col" class="px-5 py-3">Total</th>
+                                        <th scope="col" class="px-5 py-3">OTP Code</th>
+                                        <th scope="col" class="px-5 py-3 text-right">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-white/10">
+                                    {% for order in recent_orders %}
+                                    <tr class="hover:bg-white/5 transition-colors">
+                                        <th scope="row" class="px-5 py-4 font-bold text-white whitespace-nowrap">#{{ order.id }}</th>
+                                        <td class="px-5 py-4 text-neutral-400">{{ order.created_at|date:"d M Y H:i" }}</td>
+                                        <td class="px-5 py-4">
+                                            <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full
+                                                {% if order.status == 'pending' %}bg-yellow-500/20 text-yellow-300
+                                                {% elif order.status == 'processing' %}bg-blue-500/20 text-blue-300
+                                                {% elif order.status == 'completed' %}bg-emerald-500/20 text-emerald-300
+                                                {% else %}bg-neutral-700 text-neutral-300{% endif %}">
+                                                {{ order.status|capfirst }}
+                                            </span>
+                                        </td>
+                                        <td class="px-5 py-4 font-semibold text-white">Rp {{ order.total_amount|rupiah }}</td>
+                                        <td class="px-5 py-4">
+                                            <span class="font-mono text-base font-bold text-[#FF5E00]">{{ order.otp_code|default:'-' }}</span>
+                                        </td>
+                                        <td class="px-5 py-4 text-right">
+                                            <a href="{% url 'orders_show' order.pk %}" class="font-semibold text-[#FF5E00] hover:underline">View Details</a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="mt-4 text-right">
+                            <a href="{% url 'orders_index' %}" class="text-sm text-[#FF5E00] font-semibold hover:underline">View All History &rarr;</a>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="text-center py-12 bg-[#1F1F1F] rounded-2xl border border-white/10">
+                        <p class="text-neutral-300 font-medium">No recent order history found.</p>
+                        <p class="text-xs text-neutral-500 mt-2">If you have an Order ID, use the 'Track Order' tab.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Track Tab -->
+        <div class="hidden" id="track" role="tabpanel" aria-labelledby="track-tab">
+            <div class="max-w-xl mx-auto p-6 sm:p-8 bg-[#1F1F1F] rounded-2xl border border-white/10">
+                <h2 class="text-xl font-bold mb-2 text-white">Track by Order ID</h2>
+                <p class="text-sm text-neutral-400 mb-6">Enter your Order ID (e.g. G-15) or OTP code to check the status of your order.</p>
+                {% include 'part/track-form.html' %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    function switchTab(tabId) {
+        document.getElementById('cart').classList.add('hidden');
+        document.getElementById('history').classList.add('hidden');
+        document.getElementById('track').classList.add('hidden');
+
+        const tabs = ['cart', 'history', 'track'];
+        tabs.forEach(t => {
+            const tabBtn = document.getElementById(t + '-tab');
+            if (tabBtn) {
+                tabBtn.classList.remove('text-[#FF5E00]', 'border-[#FF5E00]');
+                tabBtn.classList.add('border-transparent', 'text-neutral-400');
+            }
+        });
+
+        document.getElementById(tabId).classList.remove('hidden');
+        const activeBtn = document.getElementById(tabId + '-tab');
+        activeBtn.classList.add('text-[#FF5E00]', 'border-[#FF5E00]');
+        activeBtn.classList.remove('border-transparent', 'text-neutral-400');
+    }
+</script>
+{% endblock %}

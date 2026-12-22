@@ -1,0 +1,180 @@
+{% extends 'admin/layout/base.html' %}
+{% load store_extras %}
+
+{% block title %}Admin / Owner Dashboard - Shalter Ground POS{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-[#FF5E00]">Owner / Admin Control Center</span>
+            <h1 class="text-3xl font-extrabold text-white tracking-tight mt-1">Dashboard POS</h1>
+        </div>
+        <div class="flex items-center gap-3">
+            <a href="{% url 'kasir_pos' %}" class="px-4 py-2.5 rounded-xl bg-[#FF5E00] hover:bg-[#e05200] text-black font-bold text-sm transition-colors">
+                + Buka Layar POS
+            </a>
+            <a href="{% url 'admin_reports_index' %}" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-sm border border-white/10 transition-colors">
+                Laporan Lengkap
+            </a>
+            <a href="{% url 'admin_reports_export_excel' %}?year={{ current_year }}&amp;month={{ current_month }}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" /></svg>
+                Excel Bulan Ini
+            </a>
+        </div>
+    </div>
+
+    <!-- Quick KPI Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div class="bg-[#171717] rounded-2xl p-5 border border-white/10">
+            <p class="text-xs font-bold uppercase tracking-wider text-neutral-400 mb-1.5">Omzet {{ current_month_label }} {{ current_year }}</p>
+            <p class="text-2xl font-extrabold text-[#FF5E00]">Rp {{ month_revenue|rupiah }}</p>
+        </div>
+        <div class="bg-[#171717] rounded-2xl p-5 border border-white/10">
+            <p class="text-xs font-bold uppercase tracking-wider text-neutral-400 mb-1.5">Transaksi Bulan Ini</p>
+            <p class="text-2xl font-extrabold text-white">{{ month_orders }}</p>
+        </div>
+        <div class="bg-[#171717] rounded-2xl p-5 border border-white/10">
+            <p class="text-xs font-bold uppercase tracking-wider text-neutral-400 mb-1.5">Total Omzet {{ current_year }}</p>
+            <p class="text-2xl font-extrabold text-emerald-400">Rp {{ year_revenue|rupiah }}</p>
+        </div>
+        <div class="bg-[#171717] rounded-2xl p-5 border border-white/10">
+            <p class="text-xs font-bold uppercase tracking-wider text-neutral-400 mb-1.5">Produk / Staff</p>
+            <p class="text-2xl font-extrabold text-blue-400">{{ total_products }} <span class="text-sm font-medium text-neutral-400">/ {{ total_staff }}</span></p>
+        </div>
+    </div>
+
+    <!-- Compact Monthly Sales Chart -->
+    <div class="bg-[#171717] rounded-2xl p-6 border border-white/10 shadow-lg">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+            <div>
+                <h2 class="text-lg font-bold text-white">Grafik Penjualan Bulanan ({{ current_year }})</h2>
+                <p class="text-xs text-neutral-400 mt-0.5">Ringkasan omzet per bulan tahun {{ current_year }}.</p>
+            </div>
+            <a href="{% url 'admin_reports_index' %}" class="text-sm font-semibold text-[#FF5E00] hover:underline">Lihat Rekap &amp; Produk Terlaris &rarr;</a>
+        </div>
+        <div class="h-64 w-full relative">
+            <canvas id="dashboardMonthlyChart"></canvas>
+        </div>
+    </div>
+
+    <!-- POS Management Modules -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <a href="{% url 'admin_products_index' %}" class="group relative bg-[#171717] rounded-2xl p-6 shadow-lg hover:border-emerald-500/50 transition-all border border-white/10 overflow-hidden">
+            <div class="absolute top-0 right-0 -mt-4 -mr-4 w-24 h-24 bg-emerald-500/10 rounded-full group-hover:scale-150 transition-transform duration-500"></div>
+            <div class="relative z-10">
+                <div class="w-11 h-11 bg-emerald-500/15 text-emerald-400 rounded-xl flex items-center justify-center mb-4 group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
+                </div>
+                <h2 class="text-xl font-bold text-white mb-1 group-hover:text-emerald-400 transition-colors">Products</h2>
+                <p class="text-sm text-neutral-400 mb-4">Kelola daftar menu, harga, gambar, dan stok.</p>
+                <span class="text-sm text-emerald-400 font-semibold">Manage Products &rarr;</span>
+            </div>
+        </a>
+
+        <a href="{% url 'admin_categories_index' %}" class="group relative bg-[#171717] rounded-2xl p-6 shadow-lg hover:border-pink-500/50 transition-all border border-white/10 overflow-hidden">
+            <div class="absolute top-0 right-0 -mt-4 -mr-4 w-24 h-24 bg-pink-500/10 rounded-full group-hover:scale-150 transition-transform duration-500"></div>
+            <div class="relative z-10">
+                <div class="w-11 h-11 bg-pink-500/15 text-pink-400 rounded-xl flex items-center justify-center mb-4 group-hover:bg-pink-600 group-hover:text-white transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" /></svg>
+                </div>
+                <h2 class="text-xl font-bold text-white mb-1 group-hover:text-pink-400 transition-colors">Categories</h2>
+                <p class="text-sm text-neutral-400 mb-4">Atur kategori produk untuk filter kasir POS.</p>
+                <span class="text-sm text-pink-400 font-semibold">Manage Categories &rarr;</span>
+            </div>
+        </a>
+
+        <a href="{% url 'admin_orders_index' %}" class="group relative bg-[#171717] rounded-2xl p-6 shadow-lg hover:border-purple-500/50 transition-all border border-white/10 overflow-hidden">
+            <div class="absolute top-0 right-0 -mt-4 -mr-4 w-24 h-24 bg-purple-500/10 rounded-full group-hover:scale-150 transition-transform duration-500"></div>
+            <div class="relative z-10">
+                <div class="w-11 h-11 bg-purple-500/15 text-purple-400 rounded-xl flex items-center justify-center mb-4 group-hover:bg-purple-600 group-hover:text-white transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" /></svg>
+                </div>
+                <h2 class="text-xl font-bold text-white mb-1 group-hover:text-purple-400 transition-colors">Orders</h2>
+                <p class="text-sm text-neutral-400 mb-4">Pantau seluruh riwayat transaksi POS.</p>
+                <span class="text-sm text-purple-400 font-semibold">Manage Orders &rarr;</span>
+            </div>
+        </a>
+
+        <a href="{% url 'admin_promos_index' %}" class="group relative bg-[#171717] rounded-2xl p-6 shadow-lg hover:border-cyan-500/50 transition-all border border-white/10 overflow-hidden">
+            <div class="absolute top-0 right-0 -mt-4 -mr-4 w-24 h-24 bg-cyan-500/10 rounded-full group-hover:scale-150 transition-transform duration-500"></div>
+            <div class="relative z-10">
+                <div class="w-11 h-11 bg-cyan-500/15 text-cyan-400 rounded-xl flex items-center justify-center mb-4 group-hover:bg-cyan-600 group-hover:text-white transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" /></svg>
+                </div>
+                <h2 class="text-xl font-bold text-white mb-1 group-hover:text-cyan-400 transition-colors">Promos</h2>
+                <p class="text-sm text-neutral-400 mb-4">Kelola kode diskon untuk kasir POS.</p>
+                <span class="text-sm text-cyan-400 font-semibold">Manage Promos &rarr;</span>
+            </div>
+        </a>
+
+        <a href="{% url 'admin_kasir_index' %}" class="group relative bg-[#171717] rounded-2xl p-6 shadow-lg hover:border-amber-500/50 transition-all border border-white/10 overflow-hidden">
+            <div class="absolute top-0 right-0 -mt-4 -mr-4 w-24 h-24 bg-amber-500/10 rounded-full group-hover:scale-150 transition-transform duration-500"></div>
+            <div class="relative z-10">
+                <div class="w-11 h-11 bg-amber-500/15 text-amber-400 rounded-xl flex items-center justify-center mb-4 group-hover:bg-amber-600 group-hover:text-white transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+                </div>
+                <h2 class="text-xl font-bold text-white mb-1 group-hover:text-amber-400 transition-colors">Akun Kasir</h2>
+                <p class="text-sm text-neutral-400 mb-4">Tambah dan kelola akun login kasir POS.</p>
+                <span class="text-sm text-amber-400 font-semibold">Kelola Kasir &rarr;</span>
+            </div>
+        </a>
+
+        <a href="{% url 'admin_reports_index' %}" class="group relative bg-[#171717] rounded-2xl p-6 shadow-lg hover:border-[#FF5E00]/50 transition-all border border-white/10 overflow-hidden">
+            <div class="absolute top-0 right-0 -mt-4 -mr-4 w-24 h-24 bg-[#FF5E00]/10 rounded-full group-hover:scale-150 transition-transform duration-500"></div>
+            <div class="relative z-10">
+                <div class="w-11 h-11 bg-[#FF5E00]/15 text-[#FF5E00] rounded-xl flex items-center justify-center mb-4 group-hover:bg-[#FF5E00] group-hover:text-black transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                </div>
+                <h2 class="text-xl font-bold text-white mb-1 group-hover:text-[#FF5E00] transition-colors">Reports &amp; Grafik</h2>
+                <p class="text-sm text-neutral-400 mb-4">Lihat laporan penjualan bulanan &amp; cetak.</p>
+                <span class="text-sm text-[#FF5E00] font-semibold">View Reports &rarr;</span>
+            </div>
+        </a>
+    </div>
+</div>
+
+<script>
+    const dCtx = document.getElementById('dashboardMonthlyChart');
+    if (dCtx && typeof Chart !== 'undefined') {
+        new Chart(dCtx, {
+            type: 'bar',
+            data: {
+                labels: {{ monthly_labels_json|safe }},
+                datasets: [{
+                    label: 'Omzet (Rp)',
+                    data: {{ monthly_revenue_json|safe }},
+                    backgroundColor: 'rgba(255, 94, 0, 0.78)',
+                    borderColor: '#FF5E00',
+                    borderWidth: 1,
+                    borderRadius: 8,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: ctx => ' Omzet: Rp ' + Number(ctx.raw || 0).toLocaleString('id-ID')
+                        }
+                    }
+                },
+                scales: {
+                    x: { ticks: { color: '#A3A3A3' }, grid: { color: 'rgba(255,255,255,0.06)' } },
+                    y: {
+                        beginAtZero: true,
+                        ticks: { color: '#A3A3A3', callback: v => 'Rp ' + Number(v).toLocaleString('id-ID') },
+                        grid: { color: 'rgba(255,255,255,0.06)' }
+                    }
+                }
+            }
+        });
+    }
+</script>
+{% endblock %}

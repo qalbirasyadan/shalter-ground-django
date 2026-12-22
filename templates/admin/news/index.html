@@ -1,0 +1,65 @@
+{% extends 'admin/layout/base.html' %}
+
+{% block title %}News Management - Admin{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-[#FF5E00]">Content</span>
+            <h1 class="text-3xl font-extrabold text-white mt-1">News Management</h1>
+        </div>
+        <a href="{% url 'admin_dashboard' %}" class="text-sm text-neutral-400 hover:text-white font-semibold transition-colors w-fit">&larr; Back to Dashboard</a>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="bg-emerald-950/70 border border-emerald-500/40 text-emerald-200 px-4 py-3 rounded-xl text-sm mb-6">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="bg-[#171717] rounded-2xl shadow-lg border border-white/10 overflow-hidden">
+        <div class="p-6 border-b border-white/10 flex flex-wrap justify-between items-center gap-4">
+            <h2 class="text-lg font-bold text-white">All News</h2>
+            <a href="{% url 'admin_news_create' %}" class="bg-[#FF5E00] hover:bg-[#e05200] text-black px-4 py-2 rounded-xl text-sm font-bold transition-colors">+ Create New Article</a>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                    <tr class="bg-black/30 border-b border-white/10 text-xs uppercase tracking-wider text-neutral-400">
+                        <th class="px-6 py-3.5 font-semibold">Title</th>
+                        <th class="px-6 py-3.5 font-semibold">Status</th>
+                        <th class="px-6 py-3.5 font-semibold">Date</th>
+                        <th class="px-6 py-3.5 font-semibold text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-white/10">
+                    {% for article in news %}
+                    <tr class="hover:bg-white/5 transition-colors">
+                        <td class="px-6 py-4 font-semibold text-white">{{ article.title }}</td>
+                        <td class="px-6 py-4">
+                            <span class="px-2.5 py-1 rounded-full text-xs font-semibold {% if article.is_published %}bg-emerald-500/20 text-emerald-300 border border-emerald-500/30{% else %}bg-neutral-800 text-neutral-400 border border-white/10{% endif %}">
+                                {% if article.is_published %}Published{% else %}Draft{% endif %}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-neutral-400">{{ article.created_at|date:"d M Y" }}</td>
+                        <td class="px-6 py-4 text-right space-x-3 whitespace-nowrap">
+                            <a href="{% url 'admin_news_edit' article.pk %}" class="text-blue-400 hover:text-blue-300 font-semibold transition-colors">Edit</a>
+                            <form action="{% url 'admin_news_destroy' article.pk %}" method="POST" class="inline-block" onsubmit="return confirm('Are you sure?');">
+                                {% csrf_token %}
+                                <button type="submit" class="text-red-400 hover:text-red-300 font-semibold transition-colors cursor-pointer">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" class="px-6 py-12 text-center text-neutral-500">No news articles found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
