@@ -9,7 +9,7 @@ urlpatterns = [
     path('', include('store.urls')),
 ]
 
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
-    urlpatterns += static('/storage/', document_root=settings.MEDIA_ROOT)
-    urlpatterns += static('/images/', document_root=settings.BASE_DIR / 'static' / 'images')
+# Serve media/static assets directly (needed on Vercel demo where no separate web server is configured).
+urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+urlpatterns += static('/storage/', document_root=settings.MEDIA_ROOT)
+urlpatterns += static('/images/', document_root=settings.BASE_DIR / 'static' / 'images')
